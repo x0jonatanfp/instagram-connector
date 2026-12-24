@@ -34,9 +34,8 @@ Publishing flow: the use case validates the media and the caption → the quota 
 | `pnpm build` | Typecheck and esbuild to `dist/` (CLI, HTTP and `dist/mcp/ig-mcp.mjs`). |
 | `pnpm typecheck` | `tsc --noEmit`. |
 | `pnpm test` / `test:coverage` / `test:watch` | Vitest. |
-| `make deploy` | Depends on `release`: versioning and `git push --follow-tags`. Then build, syncs `dist/`, reinstalls production dependencies at the destination, and restarts the unit. **Uses `sudo` and publishes to the remote. Do not run it without an explicit order.** |
+| `make deploy` | Requires a clean tree. Then build, syncs `dist/`, reinstalls production dependencies at the destination, and restarts the unit. **Uses `sudo`. Do not run it without an explicit order.** |
 | `make restart` | Restarts the unit (`sudo`). |
-| `make release` | Requires a clean tree, runs `commit-and-tag-version` and pushes. |
 
 `-include local.mk` in the Makefile allows a local deployment configuration. `local.mk` is ignored by git: do not version it.
 
@@ -51,7 +50,7 @@ Publishing flow: the use case validates the media and the caption → the quota 
 
 - TypeScript ESM (`"type": "module"`) with Express 5, winston and the MCP SDK. Code in English, class names in PascalCase, files in PascalCase in `application/` and `infrastructure/`.
 - Meta's API rules live in `domain/` and in `mcp/domain/media-rules.ts`. Before changing them, check Meta's current documentation with the docs tool you have available.
-- Version and `CHANGELOG.md`: `commit-and-tag-version` with `make release`. **Not edited by hand.**
+- **Version:** every commit is a version and carries its own number in `package.json`. The message ends with `Version: minor` (something new, or a piece removed: second number) or `Version: patch` (anything else: third number). The first number only changes by hand. `.versioning.json` declares the package and the maintainer's tool writes the number before each commit: never edit it by hand.
 - Environment configuration (`.env`, not versioned, based on `.env.example`). Meta tokens never go into the repo or into logs.
 
 ## Decisions and pitfalls

@@ -19,7 +19,7 @@ coverage:
 typecheck:
 	pnpm typecheck
 
-deploy: release
+deploy: check-clean
 	pnpm build && \
 	  install -d $(DEST)/logs && \
 	  rsync -a --delete dist/ $(DEST)/dist/ && \
@@ -30,13 +30,7 @@ deploy: release
 restart:
 	sudo systemctl restart $(NAME).service
 
-CATV := npx -y commit-and-tag-version@13.3.0
-
-.PHONY: check-clean release
+.PHONY: check-clean
 
 check-clean:
 	@test -z "$$(git status --porcelain)" || { echo "ERROR: hay cambios sin commitear; commitea antes de desplegar"; exit 1; }
-
-release: check-clean
-	$(CATV)
-	git push --follow-tags

@@ -1,15 +1,15 @@
 {
-  "name": "ig-gateway",
-  "version": "0.26.4",
+  "name": "instagram-connector",
+  "version": "0.27.0",
   "private": true,
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.15.1",
   "bin": {
-    "ig-gateway": "dist/cli/index.js"
+    "instagram-connector": "dist/cli/index.js"
   },
   "scripts": {
-    "build": "pnpm typecheck && esbuild src/cli/index.ts src/http/server.ts --bundle --platform=node --format=esm --outdir=dist --packages=external && esbuild src/mcp/index.ts --bundle --platform=node --format=esm --outfile=dist/mcp/ig-mcp.mjs --packages=external",
+    "build": "pnpm typecheck && esbuild src/cli/index.ts src/http/server.ts --bundle --platform=node --format=esm --outdir=dist --packages=external && esbuild src/mcp/index.ts --bundle --platform=node --format=esm --outfile=dist/mcp/instagram-mcp.mjs --packages=external",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

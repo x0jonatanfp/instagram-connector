@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { resolveProject } from "./context.js";
 import type { UseCaseDeps } from "./context.js";
 import { isoDay, num } from "./fields.js";
@@ -17,7 +17,7 @@ export async function listStories(
     Math.max(Math.trunc(num(params, "limit") ?? DEFAULT_LIMIT), 1),
     MAX_LIMIT,
   );
-  const stories = await deps.gateway.listStories(resolved.project, limit);
+  const stories = await deps.connector.listStories(resolved.project, limit);
   if (stories.length === 0) {
     return ok("La cuenta no tiene historias activas (Meta solo las da 24 h).");
   }

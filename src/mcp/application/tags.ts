@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { resolveProject } from "./context.js";
 import type { UseCaseDeps } from "./context.js";
 import { isoDay, num, shorten } from "./fields.js";
@@ -17,7 +17,7 @@ export async function listTags(
     Math.max(Math.trunc(num(params, "limit") ?? DEFAULT_LIMIT), 1),
     MAX_LIMIT,
   );
-  const tags = await deps.gateway.listTags(resolved.project, limit);
+  const tags = await deps.connector.listTags(resolved.project, limit);
   if (tags.length === 0) {
     return ok(
       "Nadie ha etiquetado a la cuenta en una pieza. Meta no devuelve las piezas privadas.",

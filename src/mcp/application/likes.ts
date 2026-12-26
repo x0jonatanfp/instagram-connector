@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { resolveProject } from "./context.js";
 import type { UseCaseDeps } from "./context.js";
 import { str } from "./fields.js";
@@ -25,7 +25,7 @@ export async function setLike(
   if (mediaId === "" && commentId === "") {
     return fail("Hace falta media_id o comment_id.");
   }
-  const result = await deps.gateway.setLike(
+  const result = await deps.connector.setLike(
     resolved.project,
     commentId === "" ? { mediaId } : { commentId },
     liked,

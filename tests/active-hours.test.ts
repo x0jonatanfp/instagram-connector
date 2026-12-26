@@ -136,7 +136,7 @@ async function get(path: string, gateway: MemoryGateway) {
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('server address missing');
   try {
-    return await fetch(`http://127.0.0.1:${address.port}${path}`, { headers: { 'x-ig-gateway-token': 'gateway-secret' } });
+    return await fetch(`http://127.0.0.1:${address.port}${path}`, { headers: { 'x-instagram-connector-token': 'gateway-secret' } });
   } finally {
     await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   }

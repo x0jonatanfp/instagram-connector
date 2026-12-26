@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { resolveProject } from "./context.js";
 import type { UseCaseDeps } from "./context.js";
 import { isoDay, shorten, str } from "./fields.js";
@@ -12,7 +12,7 @@ export async function listComments(
   if (!resolved.ok) return resolved.outcome;
   const mediaId = str(params, "media_id");
   if (!mediaId) return fail("media_id es obligatorio.");
-  const comments = await deps.gateway.listComments(resolved.project, mediaId);
+  const comments = await deps.connector.listComments(resolved.project, mediaId);
   if (comments.length === 0) {
     return ok(`La pieza ${mediaId} no tiene comentarios.`);
   }

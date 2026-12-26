@@ -1,13 +1,13 @@
 import { createPreviewRegistry } from "./application/preview-registry.js";
-import { loadIgMcpConfig } from "./infrastructure/config.js";
-import { createHttpIgGateway } from "./infrastructure/http-ig-gateway.js";
+import { loadInstagramMcpConfig } from "./infrastructure/config.js";
+import { createHttpInstagramConnector } from "./infrastructure/http-instagram-connector.js";
 import { startInstagramMcpServer } from "./infrastructure/mcp-server.js";
 import { createMediaFileChecker } from "./infrastructure/media-files.js";
 
 async function main(): Promise<void> {
-  const config = loadIgMcpConfig();
+  const config = loadInstagramMcpConfig();
   await startInstagramMcpServer({
-    gateway: createHttpIgGateway(config),
+    connector: createHttpInstagramConnector(config),
     previews: createPreviewRegistry(),
     mediaFiles: createMediaFileChecker(),
     defaultProject: config.defaultProject,

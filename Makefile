@@ -1,5 +1,5 @@
 -include local.mk
-NAME := ig-gateway
+NAME := instagram-connector
 DEST ?= /opt/$(NAME)
 
 .PHONY: install build test coverage typecheck deploy restart

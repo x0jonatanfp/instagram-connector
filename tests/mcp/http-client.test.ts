@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   ConfigurationError,
-  GatewayError,
-  describeGatewayError,
-} from "../../src/mcp/domain/gateway-error.js";
-import { createHttpIgGateway } from "../../src/mcp/infrastructure/http-ig-gateway.js";
+  ConnectorError,
+  describeConnectorError,
+} from "../../src/mcp/domain/connector-error.js";
+import { createHttpInstagramConnector } from "../../src/mcp/infrastructure/http-instagram-connector.js";
 
 interface Recorded {
   url: string;
@@ -29,7 +29,7 @@ function fakeFetch(reply: {
 }
 
 const config = {
-  gatewayUrl: "http://127.0.0.1:4005",
+  connectorUrl: "http://127.0.0.1:4005",
   token: "token-de-prueba",
 };
 
@@ -38,21 +38,21 @@ describe("HTTP client routes and bodies", () => {
     const { impl, calls } = fakeFetch({
       body: { quotaUsage: 1, quotaTotal: 100, quotaRemaining: 99 },
     });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.getQuota("/mi proyecto");
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.getQuota("/mi proyecto");
     expect(calls[0]?.url).toBe(
       "http://127.0.0.1:4005/v1/quota?project=%2Fmi+proyecto",
     );
     expect(calls[0]?.init.method).toBeUndefined();
-    expect(new Headers(calls[0]?.init.headers).get("x-ig-gateway-token")).toBe(
+    expect(new Headers(calls[0]?.init.headers).get("x-instagram-connector-token")).toBe(
       "token-de-prueba",
     );
   });
 
   it("check: POST /v1/accounts/check with project", async () => {
     const { impl, calls } = fakeFetch({ body: { id: "1", username: "u" } });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.checkAccount("/p");
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.checkAccount("/p");
     expect(calls[0]?.url).toBe("http://127.0.0.1:4005/v1/accounts/check");
     expect(calls[0]?.init.method).toBe("POST");
     expect(JSON.parse(String(calls[0]?.init.body))).toEqual({ project: "/p" });
@@ -60,9 +60,9 @@ describe("HTTP client routes and bodies", () => {
 
   it("media and discovery: limit in the query", async () => {
     const { impl, calls } = fakeFetch({ body: [] });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.listMedia("/p", 5);
-    await gateway.discoverAccount("/p", "example_brand", 2);
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.listMedia("/p", 5);
+    await connector.discoverAccount("/p", "example_brand", 2);
     expect(calls[0]?.url).toBe(
       "http://127.0.0.1:4005/v1/media?project=%2Fp&limit=5",
     );
@@ -75,8 +75,8 @@ describe("HTTP client routes and bodies", () => {
     const { impl, calls } = fakeFetch({
       body: [{ name: "reach", values: [{ value: 5 }] }],
     });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.getInsights("/p", "1797");
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.getInsights("/p", "1797");
     expect(calls[0]?.url).toBe(
       "http://127.0.0.1:4005/v1/media/1797/insights?project=%2Fp",
     );
@@ -84,9 +84,9 @@ describe("HTTP client routes and bodies", () => {
 
   it("insights: account scope and the optional query", async () => {
     const { impl, calls } = fakeFetch({ body: [] });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.getInsights("/p");
-    await gateway.getInsights("/p", "1797", {
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.getInsights("/p");
+    await connector.getInsights("/p", "1797", {
       metrics: "reach,navigation",
       period: "lifetime",
       breakdown: "story_navigation_action_type",
@@ -101,14 +101,14 @@ describe("HTTP client routes and bodies", () => {
 
   it("media detail, children, collaborators, live media and audio by id", async () => {
     const { impl, calls } = fakeFetch({ body: [] });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.getMedia("/p", "1797");
-    await gateway.listMediaChildren("/p", "1797");
-    await gateway.listCollaborators("/p", "1797");
-    await gateway.listLiveMedia("/p", 5);
-    await gateway.getAudioAsset("/p", "4030");
-    await gateway.listCollaborationInvites("/p", 10);
-    await gateway.listCollaborativeMedia("/p");
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.getMedia("/p", "1797");
+    await connector.listMediaChildren("/p", "1797");
+    await connector.listCollaborators("/p", "1797");
+    await connector.listLiveMedia("/p", 5);
+    await connector.getAudioAsset("/p", "4030");
+    await connector.listCollaborationInvites("/p", 10);
+    await connector.listCollaborativeMedia("/p");
     expect(calls.map((entry) => entry.url)).toEqual([
       "http://127.0.0.1:4005/v1/media/1797?project=%2Fp",
       "http://127.0.0.1:4005/v1/media/1797/children?project=%2Fp",
@@ -122,10 +122,10 @@ describe("HTTP client routes and bodies", () => {
 
   it("collaboration answers and likes: POST or DELETE with the target", async () => {
     const { impl, calls } = fakeFetch({ body: { success: true } });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.respondToCollaborationInvite("/p", "300", false);
-    await gateway.setLike("/p", { mediaId: "1797" }, true);
-    await gateway.setLike("/p", { commentId: "comment-1" }, false);
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.respondToCollaborationInvite("/p", "300", false);
+    await connector.setLike("/p", { mediaId: "1797" }, true);
+    await connector.setLike("/p", { commentId: "comment-1" }, false);
     expect(calls.map((entry) => [entry.url, entry.init.method])).toEqual([
       ["http://127.0.0.1:4005/v1/collaboration/invites", "POST"],
       ["http://127.0.0.1:4005/v1/likes", "POST"],
@@ -147,8 +147,8 @@ describe("HTTP client routes and bodies", () => {
 
   it("active hours: GET /v1/account/active-hours with project and timezone", async () => {
     const { impl, calls } = fakeFetch({ body: { timeZone: "UTC", days: 0, hours: [], peak: [] } });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.getActiveHours("/p", "Europe/Madrid");
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.getActiveHours("/p", "Europe/Madrid");
     expect(calls[0]?.url).toBe(
       "http://127.0.0.1:4005/v1/account/active-hours?project=%2Fp&timezone=Europe%2FMadrid",
     );
@@ -156,8 +156,8 @@ describe("HTTP client routes and bodies", () => {
 
   it("audio: GET /v1/audio with project, audio_type, search_query and limit", async () => {
     const { impl, calls } = fakeFetch({ body: [] });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.searchAudio("/p", "original_sound", "lluvia", 5);
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.searchAudio("/p", "original_sound", "lluvia", 5);
     expect(calls[0]?.url).toBe(
       "http://127.0.0.1:4005/v1/audio?project=%2Fp&audio_type=original_sound&search_query=lluvia&limit=5",
     );
@@ -165,15 +165,15 @@ describe("HTTP client routes and bodies", () => {
 
   it("tags, mentions and hashtags: routes with project, ids and feed", async () => {
     const { impl, calls } = fakeFetch({ body: [] });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.listTags("/p", 5);
-    await gateway.getMentionedMedia("/p", "500");
-    await gateway.getMentionedComment("/p", "comment-9");
-    await gateway.replyToMention("/p", "500", "Gracias", "comment-9");
-    await gateway.searchHashtag("/p", "cafe");
-    await gateway.getHashtag("/p", "1784");
-    await gateway.listHashtagMedia("/p", "1784", "recent", 10);
-    await gateway.listRecentlySearchedHashtags("/p", 30);
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.listTags("/p", 5);
+    await connector.getMentionedMedia("/p", "500");
+    await connector.getMentionedComment("/p", "comment-9");
+    await connector.replyToMention("/p", "500", "Gracias", "comment-9");
+    await connector.searchHashtag("/p", "cafe");
+    await connector.getHashtag("/p", "1784");
+    await connector.listHashtagMedia("/p", "1784", "recent", 10);
+    await connector.listRecentlySearchedHashtags("/p", 30);
     expect(calls.map((entry) => entry.url)).toEqual([
       "http://127.0.0.1:4005/v1/tags?project=%2Fp&limit=5",
       "http://127.0.0.1:4005/v1/mentions/media/500?project=%2Fp",
@@ -194,18 +194,18 @@ describe("HTTP client routes and bodies", () => {
 
   it("delete: DELETE /v1/media/:id with project", async () => {
     const { impl, calls } = fakeFetch({ body: { id: "1797", deleted: true } });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.deleteMedia("/p", "1797");
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.deleteMedia("/p", "1797");
     expect(calls[0]?.url).toBe("http://127.0.0.1:4005/v1/media/1797?project=%2Fp");
     expect(calls[0]?.init.method).toBe("DELETE");
   });
 
   it("stories and replies: routes with project and ids", async () => {
     const { impl, calls } = fakeFetch({ body: [] });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.listStories("/p", 10);
-    await gateway.listReplies("/p", "comment-1");
-    await gateway.replyToComment("/p", "comment-1", "Gracias");
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.listStories("/p", 10);
+    await connector.listReplies("/p", "comment-1");
+    await connector.replyToComment("/p", "comment-1", "Gracias");
     expect(calls[0]?.url).toBe(
       "http://127.0.0.1:4005/v1/stories?project=%2Fp&limit=10",
     );
@@ -224,10 +224,10 @@ describe("HTTP client routes and bodies", () => {
 
   it("moderation: unhide, delete and open or close comments by action", async () => {
     const { impl, calls } = fakeFetch({ body: { id: "comment-1" } });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.unhideComment("/p", "comment-1");
-    await gateway.deleteComment("/p", "comment-1");
-    await gateway.setComments("/p", "1797", false);
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.unhideComment("/p", "comment-1");
+    await connector.deleteComment("/p", "comment-1");
+    await connector.setComments("/p", "1797", false);
     expect(JSON.parse(String(calls[0]?.init.body))).toMatchObject({ action: "unhide" });
     expect(JSON.parse(String(calls[1]?.init.body))).toMatchObject({ action: "delete" });
     expect(calls[2]?.url).toBe("http://127.0.0.1:4005/v1/media/1797/comments");
@@ -239,8 +239,8 @@ describe("HTTP client routes and bodies", () => {
       status: 201,
       body: { id: "publication-1", status: "published" },
     });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.publish({
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.publish({
       project: "/p",
       media: ["/reel.mp4"],
       type: "reel",
@@ -259,8 +259,8 @@ describe("HTTP client routes and bodies", () => {
 
   it("publication: GET /v1/publications/:id", async () => {
     const { impl, calls } = fakeFetch({ body: { id: "publication-1" } });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.getPublication("publication-1");
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.getPublication("publication-1");
     expect(calls[0]?.url).toBe(
       "http://127.0.0.1:4005/v1/publications/publication-1",
     );
@@ -268,9 +268,9 @@ describe("HTTP client routes and bodies", () => {
 
   it("comments: list and reply", async () => {
     const { impl, calls } = fakeFetch({ body: [] });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.listComments("/p", "1797");
-    await gateway.replyComment("/p", "1797", "Gracias");
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.listComments("/p", "1797");
+    await connector.replyComment("/p", "1797", "Gracias");
     expect(calls[0]?.url).toBe(
       "http://127.0.0.1:4005/v1/media/1797/comments?project=%2Fp",
     );
@@ -283,8 +283,8 @@ describe("HTTP client routes and bodies", () => {
 
   it("hide: POST with action hide on the comment id", async () => {
     const { impl, calls } = fakeFetch({ body: { id: "c-1" } });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.hideComment("/p", "c-1");
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.hideComment("/p", "c-1");
     expect(calls[0]?.url).toBe("http://127.0.0.1:4005/v1/media/c-1/comments");
     expect(JSON.parse(String(calls[0]?.init.body))).toEqual({
       project: "/p",
@@ -292,19 +292,19 @@ describe("HTTP client routes and bodies", () => {
     });
   });
 
-  it("publish: real gateway body with media, dryRun and idempotencyKey", async () => {
+  it("publish: real connector body with media, dryRun and idempotencyKey", async () => {
     const { impl, calls } = fakeFetch({
       status: 201,
       body: { id: "publication-1", status: "published" },
     });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    await gateway.publish({
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    await connector.publish({
       project: "/p",
       media: ["/a.png", "/b.png"],
       type: "carousel",
       caption: "hola",
       dryRun: false,
-      idempotencyKey: "ig-mcp-abc",
+      idempotencyKey: "instagram-mcp-abc",
       altText: "alt",
       collaborators: ["uno"],
       shareToFeed: true,
@@ -316,7 +316,7 @@ describe("HTTP client routes and bodies", () => {
       caption: "hola",
       type: "carousel",
       dryRun: false,
-      idempotencyKey: "ig-mcp-abc",
+      idempotencyKey: "instagram-mcp-abc",
       altText: "alt",
       collaborators: ["uno"],
       shareToFeed: true,
@@ -327,11 +327,11 @@ describe("HTTP client routes and bodies", () => {
 describe("HTTP client errors", () => {
   it("without token fails as configuration and never calls fetch", async () => {
     const { impl, calls } = fakeFetch({ body: {} });
-    const gateway = createHttpIgGateway(
-      { gatewayUrl: "http://127.0.0.1:4005", token: undefined },
+    const connector = createHttpInstagramConnector(
+      { connectorUrl: "http://127.0.0.1:4005", token: undefined },
       { fetchImpl: impl },
     );
-    await expect(gateway.getQuota("/p")).rejects.toBeInstanceOf(
+    await expect(connector.getQuota("/p")).rejects.toBeInstanceOf(
       ConfigurationError,
     );
     expect(calls).toHaveLength(0);
@@ -342,16 +342,16 @@ describe("HTTP client errors", () => {
       status: 401,
       body: { error: "Unauthorized" },
     });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    const error = await gateway.getQuota("/p").catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(GatewayError);
-    expect((error as GatewayError).code).toBe("AUTHENTICATION");
-    expect(describeGatewayError(error as GatewayError)).not.toContain(
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    const error = await connector.getQuota("/p").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ConnectorError);
+    expect((error as ConnectorError).code).toBe("AUTHENTICATION");
+    expect(describeConnectorError(error as ConnectorError)).not.toContain(
       config.token,
     );
   });
 
-  it("honours the code and retryable sent by the gateway", async () => {
+  it("honours the code and retryable sent by the connector", async () => {
     const { impl } = fakeFetch({
       status: 502,
       body: {
@@ -360,42 +360,42 @@ describe("HTTP client errors", () => {
         retryable: false,
       },
     });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    const error = (await gateway
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    const error = (await connector
       .getQuota("/p")
-      .catch((e) => e)) as GatewayError;
+      .catch((e) => e)) as ConnectorError;
     expect(error.code).toBe("QUOTA_EXHAUSTED");
     expect(error.retryable).toBe(false);
   });
 
   it("429 is retryable RATE_LIMIT", async () => {
     const { impl } = fakeFetch({ status: 429, body: { error: "slow down" } });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    const error = (await gateway
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    const error = (await connector
       .getQuota("/p")
-      .catch((e) => e)) as GatewayError;
+      .catch((e) => e)) as ConnectorError;
     expect(error.code).toBe("RATE_LIMIT");
     expect(error.retryable).toBe(true);
   });
 
   it("codeless 5xx is retryable REMOTE_FAILURE", async () => {
     const { impl } = fakeFetch({ status: 500, raw: "no json" });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    const error = (await gateway
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    const error = (await connector
       .getQuota("/p")
-      .catch((e) => e)) as GatewayError;
+      .catch((e) => e)) as ConnectorError;
     expect(error.code).toBe("REMOTE_FAILURE");
     expect(error.retryable).toBe(true);
   });
 
   it("network failure is UNREACHABLE and never leaks the token", async () => {
     const { impl } = fakeFetch({ throws: new Error("ECONNREFUSED") });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    const error = (await gateway
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    const error = (await connector
       .getQuota("/p")
-      .catch((e) => e)) as GatewayError;
+      .catch((e) => e)) as ConnectorError;
     expect(error.code).toBe("UNREACHABLE");
-    const text = describeGatewayError(error);
+    const text = describeConnectorError(error);
     expect(text).not.toContain(config.token);
     expect(text).toContain("127.0.0.1:4005");
   });
@@ -404,10 +404,10 @@ describe("HTTP client errors", () => {
     const timeout = new Error("The operation was aborted due to timeout");
     timeout.name = "TimeoutError";
     const { impl } = fakeFetch({ throws: timeout });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    const error = (await gateway
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    const error = (await connector
       .getQuota("/p")
-      .catch((e) => e)) as GatewayError;
+      .catch((e) => e)) as ConnectorError;
     expect(error.code).toBe("REMOTE_FAILURE");
     expect(error.retryable).toBe(true);
   });
@@ -417,10 +417,10 @@ describe("HTTP client errors", () => {
       status: 403,
       body: { error: "forbidden", code: "PERMISSION", retryable: false },
     });
-    const gateway = createHttpIgGateway(config, { fetchImpl: impl });
-    const error = (await gateway
+    const connector = createHttpInstagramConnector(config, { fetchImpl: impl });
+    const error = (await connector
       .getQuota("/p")
-      .catch((e) => e)) as GatewayError;
+      .catch((e) => e)) as ConnectorError;
     expect(String(calls[0]?.init.body)).not.toContain(config.token);
     expect(JSON.stringify(error.message)).not.toContain(config.token);
   });

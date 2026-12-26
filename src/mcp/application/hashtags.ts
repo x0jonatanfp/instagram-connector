@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { resolveProject } from "./context.js";
 import type { UseCaseDeps } from "./context.js";
 import { isoDay, num, shorten, str } from "./fields.js";
@@ -16,7 +16,7 @@ export async function searchHashtag(
   if (!resolved.ok) return resolved.outcome;
   const query = str(params, "query").replace(/^#+/, "").trim();
   if (!query) return fail("query es obligatorio: el nombre del hashtag, sin la #.");
-  const hashtag = await deps.gateway.searchHashtag(resolved.project, query);
+  const hashtag = await deps.connector.searchHashtag(resolved.project, query);
   return ok(
     `Hashtag «${query}»: id ${hashtag.id}. Cada hashtag nuevo ocupa una de las ${MAX_SLOTS} plazas de 7 días de la cuenta. hashtag y hashtag_media van con ese id.`,
   );
@@ -30,7 +30,7 @@ export async function getHashtag(
   if (!resolved.ok) return resolved.outcome;
   const hashtagId = str(params, "hashtag_id");
   if (!hashtagId) return fail("hashtag_id es obligatorio.");
-  const hashtag = await deps.gateway.getHashtag(resolved.project, hashtagId);
+  const hashtag = await deps.connector.getHashtag(resolved.project, hashtagId);
   return ok(
     `Hashtag ${hashtag.id}: «${hashtag.name ?? "(nombre no disponible)"}». Las piezas, con hashtag_media: feed top (más populares) o recent (últimas 24 h). Pedirlas cuenta como consultar el hashtag: ocupa plaza de las ${MAX_SLOTS} durante 7 días.`,
   );
@@ -52,7 +52,7 @@ export async function listHashtagMedia(
     Math.max(Math.trunc(num(params, "limit") ?? DEFAULT_LIMIT), 1),
     MAX_MEDIA_LIMIT,
   );
-  const media = await deps.gateway.listHashtagMedia(
+  const media = await deps.connector.listHashtagMedia(
     resolved.project,
     hashtagId,
     feed,
@@ -87,7 +87,7 @@ export async function listRecentlySearchedHashtags(
     Math.max(Math.trunc(num(params, "limit") ?? MAX_SLOTS), 1),
     MAX_SLOTS,
   );
-  const hashtags = await deps.gateway.listRecentlySearchedHashtags(
+  const hashtags = await deps.connector.listRecentlySearchedHashtags(
     resolved.project,
     limit,
   );

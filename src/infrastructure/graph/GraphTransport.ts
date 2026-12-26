@@ -83,12 +83,12 @@ export class GraphTransport {
   private readonly pendingCalls: number[] = [];
 
   constructor(options: GraphTransportOptions = {}) {
-    this.version = options.version ?? process.env.IG_GRAPH_VERSION ?? 'v27.0';
+    this.version = options.version ?? process.env.INSTAGRAM_GRAPH_VERSION ?? 'v27.0';
     this.baseUrl = options.baseUrl ?? 'https://graph.facebook.com';
     this.fetcher = options.fetcher ?? fetch;
-    this.maxCallsPerMinute = options.maxCallsPerMinute ?? Number(process.env.IG_MAX_CALLS_PER_MINUTE ?? 30);
+    this.maxCallsPerMinute = options.maxCallsPerMinute ?? Number(process.env.INSTAGRAM_MAX_CALLS_PER_MINUTE ?? 30);
     this.now = options.now ?? Date.now;
-    const callsLogPath = options.callsLogPath ?? process.env.IG_CALLS_LOG;
+    const callsLogPath = options.callsLogPath ?? process.env.INSTAGRAM_CALLS_LOG;
     if (callsLogPath !== undefined) this.callsLogPath = callsLogPath;
     this.sleep = options.sleep ?? ((milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)));
   }

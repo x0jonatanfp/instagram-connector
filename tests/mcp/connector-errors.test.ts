@@ -2,25 +2,25 @@ import { describe, expect, it } from "vitest";
 import { runInstagramAction } from "../../src/mcp/application/execute-instagram-action.js";
 import {
   ConfigurationError,
-  GatewayError,
-  type GatewayErrorCode,
-  describeGatewayError,
-} from "../../src/mcp/domain/gateway-error.js";
-import { createFakeGateway, makeDeps } from "./helpers.js";
+  ConnectorError,
+  type ConnectorErrorCode,
+  describeConnectorError,
+} from "../../src/mcp/domain/connector-error.js";
+import { createFakeConnector, makeDeps } from "./helpers.js";
 
 function depsFailing(error: unknown) {
-  const gateway = createFakeGateway();
-  gateway.getQuota.mockRejectedValueOnce(error);
-  return makeDeps(gateway);
+  const connector = createFakeConnector();
+  connector.getQuota.mockRejectedValueOnce(error);
+  return makeDeps(connector);
 }
 
-describe("gateway errors by code", () => {
+describe("connector errors by code", () => {
   const cases: Array<{
-    code: GatewayErrorCode;
+    code: ConnectorErrorCode;
     expectRetry: boolean;
     fragment: string;
   }> = [
-    { code: "AUTHENTICATION", expectRetry: false, fragment: "IG_ACCOUNT" },
+    { code: "AUTHENTICATION", expectRetry: false, fragment: "INSTAGRAM_ACCOUNT" },
     { code: "PERMISSION", expectRetry: false, fragment: "permiso" },
     { code: "RATE_LIMIT", expectRetry: true, fragment: "Límite de peticiones" },
     { code: "INVALID_REQUEST", expectRetry: false, fragment: "rechazó" },
@@ -40,7 +40,7 @@ describe("gateway errors by code", () => {
     it(`${code}: Spanish text and retryability`, async () => {
       const result = await runInstagramAction(
         depsFailing(
-          new GatewayError("detail", { code, retryable: expectRetry }),
+          new ConnectorError("detail", { code, retryable: expectRetry }),
         ),
         "quota",
         {},
@@ -51,13 +51,13 @@ describe("gateway errors by code", () => {
       expect(result.text).toContain(
         expectRetry ? "Se puede reintentar" : "No reintentar",
       );
-      expect(result.text).toContain("Detalle del gateway: detail");
+      expect(result.text).toContain("Detalle del conector: detail");
     });
   }
 
   it("includes the subcode when present", () => {
-    const text = describeGatewayError(
-      new GatewayError("session invalidated", {
+    const text = describeConnectorError(
+      new ConnectorError("session invalidated", {
         code: "AUTHENTICATION",
         retryable: false,
         subcode: 460,
@@ -66,16 +66,16 @@ describe("gateway errors by code", () => {
     expect(text).toContain("subcódigo 460");
   });
 
-  it("a configuration failure is not reported as a gateway error", async () => {
+  it("a configuration failure is not reported as a connector error", async () => {
     const result = await runInstagramAction(
       depsFailing(
-        new ConfigurationError("Falta IG_GATEWAY_TOKEN: define la variable."),
+        new ConfigurationError("Falta INSTAGRAM_CONNECTOR_TOKEN: define la variable."),
       ),
       "quota",
       {},
     );
     expect(result.success).toBe(false);
-    expect(result.text).toContain("Falta IG_GATEWAY_TOKEN");
+    expect(result.text).toContain("Falta INSTAGRAM_CONNECTOR_TOKEN");
     expect(result.text).not.toContain("Error [");
   });
 
@@ -91,7 +91,7 @@ describe("gateway errors by code", () => {
   it("responses never name the token header", async () => {
     const result = await runInstagramAction(
       depsFailing(
-        new GatewayError("fallo del gateway", {
+        new ConnectorError("fallo del conector", {
           code: "REMOTE_FAILURE",
           retryable: true,
         }),
@@ -99,7 +99,7 @@ describe("gateway errors by code", () => {
       "quota",
       {},
     );
-    expect(result.text).not.toContain("x-ig-gateway-token");
+    expect(result.text).not.toContain("x-instagram-connector-token");
     const check = await runInstagramAction(makeDeps(), "check", {});
     expect(check.text.toLowerCase()).not.toContain("token");
   });

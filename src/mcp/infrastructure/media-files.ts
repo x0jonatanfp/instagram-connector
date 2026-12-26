@@ -1,5 +1,5 @@
 import { stat } from "node:fs/promises";
-import type { MediaFileChecker } from "../domain/ig-gateway-port.js";
+import type { MediaFileChecker } from "../domain/instagram-connector-port.js";
 
 export function createMediaFileChecker(): MediaFileChecker {
   return {

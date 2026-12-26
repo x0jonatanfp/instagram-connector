@@ -25,26 +25,26 @@ describe('infrastructure', () => {
     await expect(client.getQuota(account)).rejects.toMatchObject({ code, subcode, retryable });
   });
   it('defaults to Graph API v27.0 when no version is configured', async () => {
-    const previous = process.env.IG_GRAPH_VERSION; delete process.env.IG_GRAPH_VERSION;
+    const previous = process.env.INSTAGRAM_GRAPH_VERSION; delete process.env.INSTAGRAM_GRAPH_VERSION;
     try {
       const urls: string[] = []; const client = new GraphClient({ fetcher: async (input) => { urls.push(String(input)); return response(200, { quota_usage: 1, config: { quota_total: 25 } }); } });
       await client.getQuota(account); expect(DEFAULT_GRAPH_VERSION).toBe('v27.0'); expect(urls[0]).toContain('https://graph.facebook.com/v27.0/account-1/content_publishing_limit');
-    } finally { if (previous !== undefined) process.env.IG_GRAPH_VERSION = previous; }
+    } finally { if (previous !== undefined) process.env.INSTAGRAM_GRAPH_VERSION = previous; }
   });
   it('uses graph.facebook.com, env version and never calls media_publish', async () => {
     const urls: string[] = []; const client = new GraphClient({ version: 'v26.0', fetcher: async (input) => { urls.push(String(input)); return response(200, { quota_usage: 1, config: { quota_total: 25 } }); } });
     await client.getQuota(account); expect(urls[0]).toContain('https://graph.facebook.com/v26.0/account-1/content_publishing_limit'); expect(urls.join('\n')).not.toContain('media_publish');
   });
   it('resolves accepted env aliases and does not log token', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'ig-gateway-resolver-')); const env = join(root, '.env'); await writeFile(env, 'IG_FB_PAGE_TOKEN=secret-value\nIG_FB_ACCOUNT_ID=123\n'); const resolved = await new EnvAccountResolver().resolve(root); expect(resolved.id).toBe('123'); expect(resolved.accessToken).toBe('secret-value'); expect(resolved.tokenFingerprint).not.toContain('secret-value');
+    const root = await mkdtemp(join(tmpdir(), 'instagram-connector-resolver-')); const env = join(root, '.env'); await writeFile(env, 'INSTAGRAM_FB_PAGE_TOKEN=secret-value\nINSTAGRAM_FB_ACCOUNT_ID=123\n'); const resolved = await new EnvAccountResolver().resolve(root); expect(resolved.id).toBe('123'); expect(resolved.accessToken).toBe('secret-value'); expect(resolved.tokenFingerprint).not.toContain('secret-value');
     const logPath = join(root, 'log', 'events.jsonl'); const log = new JsonlPublicationLog(logPath); await log.appendEvent({ account: resolved.username, tokenFingerprint: resolved.tokenFingerprint }); const contents = await readFile(logPath, 'utf8'); expect(contents).not.toContain('secret-value');
   });
   it('copies, cleans and sweeps disk staging without touching original', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'ig-gateway-staging-')); const original = join(root, 'original.jpg'); await writeFile(original, 'original'); const staging = new DiskMediaStaging(join(root, 'media'), 'https://media.example.test/ig-media'); const [item] = await staging.stage([{ path: original }], 'project'); expect(item?.path).toBe(`https://media.example.test/ig-media/project/${item?.id}`); expect(item?.localPath).not.toBe(original); expect(await readFile(original, 'utf8')).toBe('original'); expect(await readFile(item?.localPath ?? '', 'utf8')).toBe('original'); await staging.cleanup(item ? [item] : []); expect(await readFile(item?.localPath ?? '', 'utf8').catch(() => 'missing')).toBe('missing'); const [old] = await staging.stage([{ path: original }], 'project'); if (!old?.localPath) throw new Error('missing staged item'); await utimes(old.localPath, new Date(0), new Date(0)); expect(await staging.sweep(1, Date.now())).toBe(1);
+    const root = await mkdtemp(join(tmpdir(), 'instagram-connector-staging-')); const original = join(root, 'original.jpg'); await writeFile(original, 'original'); const staging = new DiskMediaStaging(join(root, 'media'), 'https://media.example.test/ig-media'); const [item] = await staging.stage([{ path: original }], 'project'); expect(item?.path).toBe(`https://media.example.test/ig-media/project/${item?.id}`); expect(item?.localPath).not.toBe(original); expect(await readFile(original, 'utf8')).toBe('original'); expect(await readFile(item?.localPath ?? '', 'utf8')).toBe('original'); await staging.cleanup(item ? [item] : []); expect(await readFile(item?.localPath ?? '', 'utf8').catch(() => 'missing')).toBe('missing'); const [old] = await staging.stage([{ path: original }], 'project'); if (!old?.localPath) throw new Error('missing staged item'); await utimes(old.localPath, new Date(0), new Date(0)); expect(await staging.sweep(1, Date.now())).toBe(1);
     await expect(new DiskMediaStaging(join(root, 'otro-media')).stage([{ path: original }], 'project')).rejects.toMatchObject({ code: 'STAGING_FAILURE' });
   });
   it('leaves a new project folder readable by the web server even with the unit umask 0077', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'ig-gateway-staging-umask-')); const original = join(root, 'original.jpg'); await writeFile(original, 'original');
+    const root = await mkdtemp(join(tmpdir(), 'instagram-connector-staging-umask-')); const original = join(root, 'original.jpg'); await writeFile(original, 'original');
     const previous = process.umask(0o077);
     try {
       const [item] = await new DiskMediaStaging(join(root, 'media'), 'https://media.example.test/ig-media').stage([{ path: original }], 'nueva-cuenta');

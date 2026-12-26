@@ -10,8 +10,8 @@ export class DiskMediaStaging implements MediaStagingPort {
   private readonly publicBaseUrl: string;
 
   constructor(
-    rootDir = process.env.IG_STAGING_DIR ?? './data/media',
-    publicBaseUrl = process.env.IG_MEDIA_BASE_URL ?? '',
+    rootDir = process.env.INSTAGRAM_STAGING_DIR ?? './data/media',
+    publicBaseUrl = process.env.INSTAGRAM_MEDIA_BASE_URL ?? '',
   ) {
     this.rootDir = resolve(rootDir);
     this.publicBaseUrl = publicBaseUrl.replace(/\/$/, '');
@@ -19,7 +19,7 @@ export class DiskMediaStaging implements MediaStagingPort {
 
   async stage(inputs: readonly MediaInput[], project = 'default'): Promise<readonly MediaItem[]> {
     if (!this.publicBaseUrl) {
-      throw new PublicationError('IG_MEDIA_BASE_URL is required: Instagram can only download public HTTPS URLs', { code: 'STAGING_FAILURE', retryable: false });
+      throw new PublicationError('INSTAGRAM_MEDIA_BASE_URL is required: Instagram can only download public HTTPS URLs', { code: 'STAGING_FAILURE', retryable: false });
     }
     const directory = join(this.rootDir, safeSegment(basename(project)));
     const projectSegment = safeSegment(basename(project));

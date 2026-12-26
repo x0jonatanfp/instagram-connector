@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { resolveProject } from "./context.js";
 import type { UseCaseDeps } from "./context.js";
 import { ok } from "./outcome.js";
@@ -9,7 +9,7 @@ export async function checkAccount(
 ): Promise<ToolOutcome> {
   const resolved = resolveProject(params, deps.defaultProject);
   if (!resolved.ok) return resolved.outcome;
-  const account = await deps.gateway.checkAccount(resolved.project);
+  const account = await deps.connector.checkAccount(resolved.project);
   const lines = [
     `Cuenta @${account.username} (id ${account.id})${account.name ? ` · ${account.name}` : ""}`,
   ];

@@ -42,5 +42,5 @@ export function previewIdFrom(hash: string): string {
 }
 
 export function idempotencyKeyFrom(hash: string): string {
-  return `ig-mcp-${hash.slice(0, 32)}`;
+  return `instagram-mcp-${hash.slice(0, 32)}`;
 }

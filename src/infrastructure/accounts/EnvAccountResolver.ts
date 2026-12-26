@@ -5,34 +5,34 @@ import { PublicationError } from '../../domain/PublicationError.js';
 import type { Account, AccountCapability } from '../../domain/Account.js';
 import type { AccountResolverPort } from '../../domain/ports.js';
 
-const tokenNames = ['IG_FB_PAGE_TOKEN'] as const;
-const accountNames = ['IG_FB_ACCOUNT_ID'] as const;
+const tokenNames = ['INSTAGRAM_FB_PAGE_TOKEN'] as const;
+const accountNames = ['INSTAGRAM_FB_ACCOUNT_ID'] as const;
 
 const ACCOUNT_NAME = /^[A-Za-z0-9._-]{1,64}$/;
 
 export class EnvAccountResolver implements AccountResolverPort {
-  constructor(private readonly accountsDir: string = process.env.IG_ACCOUNTS_DIR ?? './data/accounts') {}
+  constructor(private readonly accountsDir: string = process.env.INSTAGRAM_ACCOUNTS_DIR ?? './data/accounts') {}
 
   async resolve(projectPath: string, explicitEnvFile?: string, accountName?: string): Promise<Account> {
     const { values, envPath } = await this.load(projectPath, explicitEnvFile, accountName);
     const token = firstValue(values, tokenNames);
     const id = firstValue(values, accountNames);
-    if (!token) throw new PublicationError(`No IG_FB_PAGE_TOKEN found in ${envPath}`, { code: 'AUTHENTICATION', retryable: false });
-    if (!id) throw new PublicationError(`No IG_FB_ACCOUNT_ID found in ${envPath}`, { code: 'AUTHENTICATION', retryable: false });
+    if (!token) throw new PublicationError(`No INSTAGRAM_FB_PAGE_TOKEN found in ${envPath}`, { code: 'AUTHENTICATION', retryable: false });
+    if (!id) throw new PublicationError(`No INSTAGRAM_FB_ACCOUNT_ID found in ${envPath}`, { code: 'AUTHENTICATION', retryable: false });
     const capabilities: ReadonlySet<AccountCapability> = new Set([
       'media', 'stories', 'comments', 'insights', 'conversations', 'quota',
-      ...(values.IG_CAPABILITY_ALT_TEXT === '0' ? [] : ['alt_text' as const]),
-      ...(values.IG_CAPABILITY_USER_TAGS === '0' ? [] : ['user_tags' as const]),
-      ...(values.IG_CAPABILITY_COLLABORATORS === '0' ? [] : ['collaborators' as const]),
-      ...(values.IG_CAPABILITY_LOCATION === '0' ? [] : ['location' as const]),
+      ...(values.INSTAGRAM_CAPABILITY_ALT_TEXT === '0' ? [] : ['alt_text' as const]),
+      ...(values.INSTAGRAM_CAPABILITY_USER_TAGS === '0' ? [] : ['user_tags' as const]),
+      ...(values.INSTAGRAM_CAPABILITY_COLLABORATORS === '0' ? [] : ['collaborators' as const]),
+      ...(values.INSTAGRAM_CAPABILITY_LOCATION === '0' ? [] : ['location' as const]),
     ]);
-    return { id, username: values.IG_USERNAME ?? `account-${id}`, accessToken: token, capabilities, tokenFingerprint: fingerprintToken(token), ...(values.IG_ACCOUNT_TYPE === undefined ? {} : { accountType: values.IG_ACCOUNT_TYPE }) };
+    return { id, username: values.INSTAGRAM_USERNAME ?? `account-${id}`, accessToken: token, capabilities, tokenFingerprint: fingerprintToken(token), ...(values.INSTAGRAM_ACCOUNT_TYPE === undefined ? {} : { accountType: values.INSTAGRAM_ACCOUNT_TYPE }) };
   }
 
   private async load(projectPath: string, explicitEnvFile?: string, accountName?: string): Promise<{ values: Record<string, string>; envPath: string }> {
     const projectEnv = projectPath === '' && accountName !== undefined ? undefined : await this.findEnv(projectPath, explicitEnvFile);
     const projectValues = projectEnv === undefined ? {} : parseEnv(await readFile(projectEnv, 'utf8'));
-    const name = accountName ?? projectValues.IG_ACCOUNT;
+    const name = accountName ?? projectValues.INSTAGRAM_ACCOUNT;
     if (name === undefined || name === '') return { values: projectValues, envPath: projectEnv as string };
     if (!ACCOUNT_NAME.test(name)) throw new PublicationError(`Invalid account name: ${name}`, { code: 'INVALID_REQUEST', retryable: false, status: 400 });
     const accountPath = join(this.accountsDir, `${name}.env`);

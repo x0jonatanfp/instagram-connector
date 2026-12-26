@@ -4,7 +4,7 @@ import {
   callInstagramTool,
   listInstagramTools,
 } from "../../src/mcp/infrastructure/mcp-server.js";
-import { createFakeGateway, makeDeps } from "./helpers.js";
+import { createFakeConnector, makeDeps } from "./helpers.js";
 
 describe("server startup", () => {
   it("exposes exactly the instagram tool", () => {
@@ -26,7 +26,7 @@ describe("server startup", () => {
   });
 
   it("dispatches quota and flags a missing action", async () => {
-    const ok = await callInstagramTool(makeDeps(createFakeGateway()), {
+    const ok = await callInstagramTool(makeDeps(createFakeConnector()), {
       action: "quota",
       params: {},
     });

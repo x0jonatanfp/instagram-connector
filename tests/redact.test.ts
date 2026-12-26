@@ -7,10 +7,10 @@ describe('log redaction', () => {
   it('removes tokens, captions, query strings and machine paths', () => {
     const fields = redactFields({
       accessToken: 'page-token',
-      'x-ig-gateway-token': 'gateway-secret',
+      'x-instagram-connector-token': 'gateway-secret',
       caption: 'texto privado',
       body: '{"media":"/srv/x.jpg"}',
-      localPath: '/srv/services/ig-gateway/data/media/x.jpg',
+      localPath: '/srv/services/instagram-connector/data/media/x.jpg',
       envFile: '/home/user/project/.env',
       url: 'https://cdn.example.test/ig/media.jpg?token=abc&expires=1',
       mediaUrls: ['https://cdn.example.test/a.jpg?sig=1', 'https://cdn.example.test/b.jpg'],
@@ -19,7 +19,7 @@ describe('log redaction', () => {
 
     expect(fields).toMatchObject({
       accessToken: REDACTED,
-      'x-ig-gateway-token': REDACTED,
+      'x-instagram-connector-token': REDACTED,
       caption: REDACTED,
       body: REDACTED,
       localPath: REDACTED,

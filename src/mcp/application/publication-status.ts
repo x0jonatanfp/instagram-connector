@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import type { UseCaseDeps } from "./context.js";
 import { shorten, str } from "./fields.js";
 import { fail, ok } from "./outcome.js";
@@ -9,7 +9,7 @@ export async function publicationStatus(
 ): Promise<ToolOutcome> {
   const id = str(params, "id");
   if (!id) return fail("id es obligatorio.");
-  const publication = await deps.gateway.getPublication(id);
+  const publication = await deps.connector.getPublication(id);
   const lines = [
     `Publicación ${publication.id} · estado ${publication.status ?? "desconocido"}`,
   ];

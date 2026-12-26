@@ -2,7 +2,7 @@ import winston from 'winston';
 import type { LoggerPort } from '../../domain/Logger.js';
 import { redactFields } from './Redact.js';
 
-const logFile = process.env.LOG_FILE ?? '/var/log/ig-gateway.log';
+const logFile = process.env.LOG_FILE ?? '/var/log/instagram-connector.log';
 
 const format = winston.format.combine(
   winston.format.timestamp(),

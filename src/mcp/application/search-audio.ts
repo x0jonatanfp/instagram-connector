@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { resolveProject } from "./context.js";
 import type { UseCaseDeps } from "./context.js";
 import { formatSeconds, num, shorten, str } from "./fields.js";
@@ -12,7 +12,7 @@ export async function audioAsset(
   if (!resolved.ok) return resolved.outcome;
   const audioId = str(params, "audio_id");
   if (!audioId) return fail("audio_id es obligatorio.");
-  const track = await deps.gateway.getAudioAsset(resolved.project, audioId);
+  const track = await deps.connector.getAudioAsset(resolved.project, audioId);
   const facts = [
     track.audioType ?? "tipo desconocido",
     track.displayArtist ?? (track.username ? `@${track.username}` : undefined),
@@ -49,7 +49,7 @@ export async function searchAudio(
     MAX_LIMIT,
   );
   const searchQuery = str(params, "search_query") || undefined;
-  const tracks = await deps.gateway.searchAudio(
+  const tracks = await deps.connector.searchAudio(
     resolved.project,
     audioType,
     searchQuery,

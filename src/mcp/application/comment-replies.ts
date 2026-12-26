@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { resolveProject } from "./context.js";
 import type { UseCaseDeps } from "./context.js";
 import { isoDay, shorten, str } from "./fields.js";
@@ -12,7 +12,7 @@ export async function listReplies(
   if (!resolved.ok) return resolved.outcome;
   const commentId = str(params, "comment_id");
   if (!commentId) return fail("comment_id es obligatorio.");
-  const replies = await deps.gateway.listReplies(resolved.project, commentId);
+  const replies = await deps.connector.listReplies(resolved.project, commentId);
   if (replies.length === 0) {
     return ok(`El comentario ${commentId} no tiene respuestas.`);
   }
@@ -40,7 +40,7 @@ export async function replyToComment(
   const text = str(params, "text");
   if (!commentId) return fail("comment_id es obligatorio.");
   if (!text) return fail("text es obligatorio: la respuesta que se publica.");
-  const reply = await deps.gateway.replyToComment(
+  const reply = await deps.connector.replyToComment(
     resolved.project,
     commentId,
     text,

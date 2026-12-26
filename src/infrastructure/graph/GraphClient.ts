@@ -82,12 +82,12 @@ export class GraphClient implements InstagramGatewayPort {
       maxAttempts: options.maxPollAttempts ?? 60,
       timeoutMs: options.pollTimeoutMs ?? 6 * 60_000,
     };
-    this.quotaTtlMs = options.quotaTtlMs ?? Number(process.env.IG_QUOTA_TTL_MS ?? 5 * 60_000);
+    this.quotaTtlMs = options.quotaTtlMs ?? Number(process.env.INSTAGRAM_QUOTA_TTL_MS ?? 5 * 60_000);
     this.now = options.now ?? Date.now;
-    this.dryRun = options.dryRun ?? process.env.IG_DRY_RUN === '1';
+    this.dryRun = options.dryRun ?? process.env.INSTAGRAM_DRY_RUN === '1';
     this.sleep = options.sleep ?? ((milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)));
-    this.mediaAttempts = options.mediaAttempts ?? Number(process.env.IG_MEDIA_ATTEMPTS ?? 6);
-    this.mediaRetryDelayMs = options.mediaRetryDelayMs ?? Number(process.env.IG_MEDIA_RETRY_DELAY_MS ?? 2_000);
+    this.mediaAttempts = options.mediaAttempts ?? Number(process.env.INSTAGRAM_MEDIA_ATTEMPTS ?? 6);
+    this.mediaRetryDelayMs = options.mediaRetryDelayMs ?? Number(process.env.INSTAGRAM_MEDIA_RETRY_DELAY_MS ?? 2_000);
   }
 
   getCallStats(): { callsLastHour: number; callsLastMinute: number; maxCallsPerMinute: number } {

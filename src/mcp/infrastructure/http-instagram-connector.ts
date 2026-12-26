@@ -1,8 +1,8 @@
 import {
   ConfigurationError,
-  GatewayError,
-  type GatewayErrorCode,
-} from "../domain/gateway-error.js";
+  ConnectorError,
+  type ConnectorErrorCode,
+} from "../domain/connector-error.js";
 import type {
   AccountCheck,
   AudioTrackRecord,
@@ -13,7 +13,7 @@ import type {
   CollaboratorRecord,
   DeletedMediaRecord,
   DiscoveredAccount,
-  IgGatewayPort,
+  InstagramConnectorPort,
   HashtagMediaRecord,
   HashtagRecord,
   InsightRecord,
@@ -30,10 +30,10 @@ import type {
   StoryRecord,
   TaggedMediaRecord,
   LikeRecord,
-} from "../domain/ig-gateway-port.js";
-import type { IgMcpConfig } from "./config.js";
+} from "../domain/instagram-connector-port.js";
+import type { InstagramMcpConfig } from "./config.js";
 
-const KNOWN_CODES: readonly GatewayErrorCode[] = [
+const KNOWN_CODES: readonly ConnectorErrorCode[] = [
   "AUTHENTICATION",
   "PERMISSION",
   "RATE_LIMIT",
@@ -48,11 +48,11 @@ const KNOWN_CODES: readonly GatewayErrorCode[] = [
 const DEFAULT_TIMEOUT_MS = 60_000;
 const PUBLISH_TIMEOUT_MS = 420_000;
 
-export interface HttpIgGatewayOptions {
+export interface HttpInstagramConnectorOptions {
   fetchImpl?: typeof fetch;
 }
 
-function errorCodeFromStatus(status: number): GatewayErrorCode {
+function errorCodeFromStatus(status: number): ConnectorErrorCode {
   if (status === 401) return "AUTHENTICATION";
   if (status === 403) return "PERMISSION";
   if (status === 404) return "NOT_FOUND";
@@ -65,20 +65,20 @@ function retryableFromStatus(status: number): boolean {
   return status === 429 || status >= 500;
 }
 
-function gatewayErrorFrom(status: number, body: unknown): GatewayError {
+function connectorErrorFrom(status: number, body: unknown): ConnectorError {
   const record =
     body !== null && typeof body === "object"
       ? (body as Record<string, unknown>)
       : {};
   const rawCode = typeof record.code === "string" ? record.code : "";
   const code = (KNOWN_CODES as readonly string[]).includes(rawCode)
-    ? (rawCode as GatewayErrorCode)
+    ? (rawCode as ConnectorErrorCode)
     : errorCodeFromStatus(status);
   const message =
     typeof record.error === "string" && record.error.trim()
       ? record.error
       : status === 401
-        ? "token del gateway rechazado (HTTP 401)"
+        ? "token del conector rechazado (HTTP 401)"
         : `HTTP ${status}`;
   const retryable =
     typeof record.retryable === "boolean"
@@ -86,18 +86,18 @@ function gatewayErrorFrom(status: number, body: unknown): GatewayError {
       : retryableFromStatus(status);
   const subcode =
     typeof record.subcode === "number" ? record.subcode : undefined;
-  return new GatewayError(message, {
+  return new ConnectorError(message, {
     code,
     retryable,
     ...(subcode === undefined ? {} : { subcode }),
   });
 }
 
-export function createHttpIgGateway(
-  config: Pick<IgMcpConfig, "gatewayUrl" | "token">,
-  options: HttpIgGatewayOptions = {},
-): IgGatewayPort {
-  const baseUrl = config.gatewayUrl;
+export function createHttpInstagramConnector(
+  config: Pick<InstagramMcpConfig, "connectorUrl" | "token">,
+  options: HttpInstagramConnectorOptions = {},
+): InstagramConnectorPort {
+  const baseUrl = config.connectorUrl;
   const token = config.token;
   const fetchImpl = options.fetchImpl ?? fetch;
 
@@ -108,7 +108,7 @@ export function createHttpIgGateway(
   ): Promise<T> {
     if (!token) {
       throw new ConfigurationError(
-        "Falta IG_GATEWAY_TOKEN: el gateway exige la cabecera x-ig-gateway-token. Define la variable de entorno (no se guarda en el repo). No se ha llamado al gateway.",
+        "Falta INSTAGRAM_CONNECTOR_TOKEN: el conector exige la cabecera x-instagram-connector-token. Define la variable de entorno (no se guarda en el repo). No se ha llamado al conector.",
       );
     }
     let response: Response;
@@ -116,7 +116,7 @@ export function createHttpIgGateway(
       response = await fetchImpl(`${baseUrl}${path}`, {
         ...init,
         headers: {
-          "x-ig-gateway-token": token,
+          "x-instagram-connector-token": token,
           ...(init.body === undefined
             ? {}
             : { "content-type": "application/json" }),
@@ -129,14 +129,14 @@ export function createHttpIgGateway(
         (error.name === "TimeoutError" || error.name === "AbortError")
       ) {
         return Promise.reject(
-          new GatewayError("tiempo de espera agotado llamando al gateway", {
+          new ConnectorError("tiempo de espera agotado llamando al conector", {
             code: "REMOTE_FAILURE",
             retryable: true,
           }),
         );
       }
       return Promise.reject(
-        new GatewayError(`no se pudo conectar con ${baseUrl}`, {
+        new ConnectorError(`no se pudo conectar con ${baseUrl}`, {
           code: "UNREACHABLE",
           retryable: true,
         }),
@@ -150,7 +150,7 @@ export function createHttpIgGateway(
     } catch {
       body = undefined;
     }
-    if (!response.ok) throw gatewayErrorFrom(response.status, body);
+    if (!response.ok) throw connectorErrorFrom(response.status, body);
     return body as T;
   }
 

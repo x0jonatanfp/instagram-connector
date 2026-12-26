@@ -1,5 +1,5 @@
 import { isAbsolute } from "node:path";
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import {
   type PublicationDraft,
   type PublicationType,
@@ -51,7 +51,7 @@ export async function resolveDraft(
       return {
         ok: false,
         outcome: fail(
-          `No existe el fichero de media: ${path}. No se ha llamado al gateway.`,
+          `No existe el fichero de media: ${path}. No se ha llamado al conector.`,
         ),
       };
     }

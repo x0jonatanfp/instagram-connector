@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import winston from 'winston';
 
-const dir = mkdtempSync(join(tmpdir(), 'ig-gateway-log-'));
-const logFile = join(dir, 'ig-gateway.log');
+const dir = mkdtempSync(join(tmpdir(), 'instagram-connector-log-'));
+const logFile = join(dir, 'instagram-connector.log');
 process.env.LOG_FILE = logFile;
 
 const { logger } = await import('../src/infrastructure/logging/Logger.js');

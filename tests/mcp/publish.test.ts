@@ -3,17 +3,17 @@ import { runInstagramAction } from "../../src/mcp/application/execute-instagram-
 import { previewHash } from "../../src/mcp/domain/preview.js";
 import {
   cleanupTempMedia,
-  createFakeGateway,
+  createFakeConnector,
   makeDeps,
   tempMedia,
 } from "./helpers.js";
 
 afterAll(cleanupTempMedia);
 
-const caption = "Hola desde ig-mcp\n\n#example_studio";
+const caption = "Hola desde instagram-mcp\n\n#example_studio";
 
-async function preview(gateway = createFakeGateway()) {
-  const deps = makeDeps(gateway);
+async function preview(connector = createFakeConnector()) {
+  const deps = makeDeps(connector);
   const path = tempMedia();
   const result = await runInstagramAction(deps, "publish_preview", {
     media: [path],
@@ -24,7 +24,7 @@ async function preview(gateway = createFakeGateway()) {
   expect(match).not.toBeNull();
   return {
     deps,
-    gateway,
+    connector,
     path,
     previewId: match?.[1] as string,
     result,
@@ -32,12 +32,12 @@ async function preview(gateway = createFakeGateway()) {
 }
 
 describe("instagram publish_preview", () => {
-  it("calls the gateway with dryRun and publishes nothing", async () => {
-    const { gateway, path, result } = await preview();
+  it("calls the connector with dryRun and publishes nothing", async () => {
+    const { connector, path, result } = await preview();
     expect(result.success).toBe(true);
     expect(result.text).toContain("No se ha publicado nada");
-    expect(result.text).toContain("caption 34 caracteres");
-    const [input] = gateway.publish.mock.calls[0] as [
+    expect(result.text).toContain("caption 41 caracteres");
+    const [input] = connector.publish.mock.calls[0] as [
       { dryRun: boolean; media: string[]; type: string; caption: string },
     ];
     expect(input.dryRun).toBe(true);
@@ -65,20 +65,20 @@ describe("instagram publish_preview", () => {
 
 describe("instagram publish (guards)", () => {
   it("without preview_id it does not publish", async () => {
-    const gateway = createFakeGateway();
-    const result = await runInstagramAction(makeDeps(gateway), "publish", {
+    const connector = createFakeConnector();
+    const result = await runInstagramAction(makeDeps(connector), "publish", {
       media: [tempMedia()],
       caption,
       confirm: true,
     });
     expect(result.success).toBe(false);
     expect(result.text).toContain("exige preview_id");
-    expect(gateway.publish).not.toHaveBeenCalled();
+    expect(connector.publish).not.toHaveBeenCalled();
   });
 
   it("with unknown preview_id it does not publish", async () => {
-    const gateway = createFakeGateway();
-    const result = await runInstagramAction(makeDeps(gateway), "publish", {
+    const connector = createFakeConnector();
+    const result = await runInstagramAction(makeDeps(connector), "publish", {
       media: [tempMedia()],
       caption,
       preview_id: "pv-0000000000000000",
@@ -86,11 +86,11 @@ describe("instagram publish (guards)", () => {
     });
     expect(result.success).toBe(false);
     expect(result.text).toContain("preview_id desconocido");
-    expect(gateway.publish).not.toHaveBeenCalled();
+    expect(connector.publish).not.toHaveBeenCalled();
   });
 
   it("with content differing from the preview it does not publish", async () => {
-    const { deps, gateway, path, previewId } = await preview();
+    const { deps, connector, path, previewId } = await preview();
     const result = await runInstagramAction(deps, "publish", {
       media: [path],
       caption: `${caption} (cambiado)`,
@@ -99,11 +99,11 @@ describe("instagram publish (guards)", () => {
     });
     expect(result.success).toBe(false);
     expect(result.text).toContain("no coincide con la vista previa");
-    expect(gateway.publish).toHaveBeenCalledTimes(1);
+    expect(connector.publish).toHaveBeenCalledTimes(1);
   });
 
   it("with same content but changed type it does not publish", async () => {
-    const { deps, gateway, path, previewId } = await preview();
+    const { deps, connector, path, previewId } = await preview();
     const result = await runInstagramAction(deps, "publish", {
       media: [path],
       caption,
@@ -113,11 +113,11 @@ describe("instagram publish (guards)", () => {
     });
     expect(result.success).toBe(false);
     expect(result.text).toContain("no coincide");
-    expect(gateway.publish).toHaveBeenCalledTimes(1);
+    expect(connector.publish).toHaveBeenCalledTimes(1);
   });
 
   it("without confirm it does not publish even with a preview", async () => {
-    const { deps, gateway, path, previewId } = await preview();
+    const { deps, connector, path, previewId } = await preview();
     const result = await runInstagramAction(deps, "publish", {
       media: [path],
       caption,
@@ -125,13 +125,13 @@ describe("instagram publish (guards)", () => {
     });
     expect(result.success).toBe(false);
     expect(result.text).toContain("confirm: true");
-    expect(gateway.publish).toHaveBeenCalledTimes(1);
+    expect(connector.publish).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("instagram publish (happy path)", () => {
   it("publishes with dryRun false and the hash-derived idempotencyKey", async () => {
-    const { deps, gateway, path, previewId } = await preview();
+    const { deps, connector, path, previewId } = await preview();
     const result = await runInstagramAction(deps, "publish", {
       media: [path],
       caption,
@@ -141,18 +141,18 @@ describe("instagram publish (happy path)", () => {
     expect(result.success).toBe(true);
     expect(result.text).toContain("Publicado: publication-1797");
     expect(result.text).toContain("Id en Instagram: 1797");
-    expect(gateway.publish).toHaveBeenCalledTimes(2);
-    const [input] = gateway.publish.mock.calls[1] as unknown as [
+    expect(connector.publish).toHaveBeenCalledTimes(2);
+    const [input] = connector.publish.mock.calls[1] as unknown as [
       { dryRun: boolean; idempotencyKey: string; media: string[] },
     ];
     expect(input.dryRun).toBe(false);
-    expect(input.idempotencyKey).toMatch(/^ig-mcp-[0-9a-f]{32}$/);
+    expect(input.idempotencyKey).toMatch(/^instagram-mcp-[0-9a-f]{32}$/);
     expect(input.media).toEqual([path]);
   });
 
   it("a preview from one instance is invalid in another (per-process registry)", async () => {
     const { path, previewId } = await preview();
-    const other = createFakeGateway();
+    const other = createFakeConnector();
     const result = await runInstagramAction(makeDeps(other), "publish", {
       media: [path],
       caption,

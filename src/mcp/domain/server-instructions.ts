@@ -1,4 +1,4 @@
-export const IG_SERVER_INSTRUCTIONS = `Publicas en Instagram a través del gateway local \`ig-gateway\`. Este MCP no habla con Meta ni guarda tokens de Meta: la cuenta sale del proyecto y todo pasa por el gateway.
+export const INSTAGRAM_SERVER_INSTRUCTIONS = `Publicas en Instagram a través de \`instagram-connector\`, en local. Este MCP no habla con Meta ni guarda tokens de Meta: la cuenta sale del proyecto y todo pasa por el conector.
 
 ## Cuándo usarlo
 - Publicar foto, carrusel (2-10), reel o historia; moderar comentarios y respuestas; borrar una pieza; leer cuota, cuenta, piezas, historias y directos; buscar audio; leer los datos públicos de OTRA cuenta profesional; diagnosticar la cuenta antes de una tanda.
@@ -14,8 +14,8 @@ export const IG_SERVER_INSTRUCTIONS = `Publicas en Instagram a través del gatew
 - \`delete_media\` es irreversible: enseña antes la pieza (permalink de \`media\`) y espera un sí explícito. Borra posts, carruseles (enteros), reels e historias.
 - Colaborar y dar likes se ven en la cuenta real: enseña qué vas a hacer y actúa solo con el sí.
 - El caption es del usuario: no añadas hashtags, menciones ni llamadas a la acción que no se hayan pedido. Ortografía con tildes.
-- No imprimas tokens ni el ID de cuenta completo: el gateway devuelve la cuenta sin token.
-- La cuenta no se inventa: \`project\` es una ruta cuyo \`.env\` lleva \`IG_ACCOUNT=<cuenta>\`; sin \`project\` se usa \`IG_DEFAULT_PROJECT\`.
+- No imprimas tokens ni el ID de cuenta completo: el conector devuelve la cuenta sin token.
+- La cuenta no se inventa: \`project\` es una ruta cuyo \`.env\` lleva \`INSTAGRAM_ACCOUNT=<cuenta>\`; sin \`project\` se usa \`INSTAGRAM_DEFAULT_PROJECT\`.
 
 ## Flujo recomendado
 - Si dudas de la cuenta o del consumo: \`check\` y \`quota\`. \`media\` da permalinks canónicos; no inventes URLs.
@@ -34,7 +34,7 @@ export const IG_SERVER_INSTRUCTIONS = `Publicas en Instagram a través del gatew
 - Colaboradores: máximo 3 y no en historias. \`location_id\` no vale en carrusel. \`share_to_feed\` solo en reels.
 - \`audio_id\` solo en reels; \`audio_volume\`/\`video_volume\` son enteros 1-100. No es la etiqueta del audio original que ya trae el vídeo.
 - Cuota de publicación: 100 piezas cada 24 h. No hay programación ni borradores. \`delete_media\` sí borra por API y necesita el permiso de gestión de contenido de Meta; las historias de más de 24 h caducan solas.
-- \`insights\` da las métricas de una pieza (\`media_id\`) o de la cuenta (sin él). \`metrics\`, \`period\`, \`breakdown\`, \`metric_type\` y \`timeframe\` son opcionales y solo valen los que Meta documenta para ese alcance y tipo de pieza: el gateway rechaza el resto antes de llamar. En una pieza el periodo es siempre lifetime y las de historia solo duran 24 h. No inventes métricas.
+- \`insights\` da las métricas de una pieza (\`media_id\`) o de la cuenta (sin él). \`metrics\`, \`period\`, \`breakdown\`, \`metric_type\` y \`timeframe\` son opcionales y solo valen los que Meta documenta para ese alcance y tipo de pieza: el conector rechaza el resto antes de llamar. En una pieza el periodo es siempre lifetime y las de historia solo duran 24 h. No inventes métricas.
 - Colaboración: 10 invitaciones por página y 50 aceptaciones o rechazos al día. La pieza sigue siendo de quien la publicó: se colabora en ella, no se edita desde aquí.
 - Likes: Meta bloquea una hora si se pasan de 50 peticiones cada 5 s y la escritura necesita el permiso de gestión de la interacción; sin él el error es PERMISSION y no se arregla reintentando. No hay likes en historias ni en cuentas privadas.
 - \`discover\` solo lee cuentas Business/Creator; una personal o inexistente da \`NOT_FOUND\`. Las \`mediaUrl\`/\`thumbnailUrl\` caducan: descárgalas al momento.
@@ -44,11 +44,11 @@ export const IG_SERVER_INSTRUCTIONS = `Publicas en Instagram a través del gatew
 - En \`hashtag_media\` Meta no da el autor (usa el permalink) y \`recent\` solo cubre 24 h. \`tags\` no incluye piezas privadas y Meta devuelve el caption de una mención sin la @. Las menciones en historias no se pueden leer ni responder.
 - Respeta el código del error: AUTHENTICATION y PERMISSION se corrigen en la configuración, no reintentando; RATE_LIMIT, REMOTE_FAILURE y UNREACHABLE sí se pueden reintentar; QUOTA_EXHAUSTED espera a la renovación.
 - Token de Página: código 190 con subcódigo 460 es sesión invalidada (contraseña cambiada, app revocada o rol perdido en la Página). Se arregla regenerando el token según «Cuentas y credenciales» del README, no reintentando.
-- El gateway reintenta antes de publicar (3 intentos, 0/5/20 s). Si el fallo ocurre después, comprueba si la pieza salió y lo dice con \`recovered\`; si no puede, avisa para mirar la cuenta.
+- El conector reintenta antes de publicar (3 intentos, 0/5/20 s). Si el fallo ocurre después, comprueba si la pieza salió y lo dice con \`recovered\`; si no puede, avisa para mirar la cuenta.
 
 ## Hechos operativos
-- Servicio: HTTP local en \`IG_GATEWAY_URL\` (por defecto \`http://127.0.0.1:4005\`, solo loopback). Este MCP es su cliente: no llama a Meta por su cuenta.
-- Cuentas: registro por nombre en \`<IG_ACCOUNTS_DIR>/<cuenta>.env\` (permisos 600). Los proyectos solo llevan \`IG_ACCOUNT\`; no copies tokens entre \`.env\`.
+- Servicio: HTTP local en \`INSTAGRAM_CONNECTOR_URL\` (por defecto \`http://127.0.0.1:4005\`, solo loopback).
+- Cuentas: registro por nombre en \`<INSTAGRAM_ACCOUNTS_DIR>/<cuenta>.env\` (permisos 600). Los proyectos solo llevan \`INSTAGRAM_ACCOUNT\`; no copies tokens entre \`.env\`.
 - Un solo flujo: Instagram API con Facebook Login (token de Página e ID de cuenta). Sin ellos, AUTHENTICATION y no se publica nada.
-- Media de paso: el gateway copia la pieza a \`IG_STAGING_DIR\`, la sirve la URL pública de \`IG_MEDIA_BASE_URL\` y borra su copia al publicar; los originales no se tocan.
-- Logs: \`LOG_FILE\` con rotación y el journal del gestor de procesos. CLI del gateway (lo que no necesita MCP): \`dist/cli/index.js\` dentro de la instalación.`;
+- Media de paso: el conector copia la pieza a \`INSTAGRAM_STAGING_DIR\`, la sirve la URL pública de \`INSTAGRAM_MEDIA_BASE_URL\` y borra su copia al publicar; los originales no se tocan.
+- Logs: \`LOG_FILE\` con rotación y el journal del gestor de procesos. CLI del conector (lo que no necesita MCP): \`dist/cli/index.js\` dentro de la instalación.`;

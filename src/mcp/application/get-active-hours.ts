@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { resolveProject } from "./context.js";
 import type { UseCaseDeps } from "./context.js";
 import { str } from "./fields.js";
@@ -13,7 +13,7 @@ export async function getActiveHours(
 ): Promise<ToolOutcome> {
   const resolved = resolveProject(params, deps.defaultProject);
   if (!resolved.ok) return resolved.outcome;
-  const summary = await deps.gateway.getActiveHours(resolved.project, str(params, "timezone"));
+  const summary = await deps.connector.getActiveHours(resolved.project, str(params, "timezone"));
   if (summary.days === 0) {
     return ok(
       "Meta no ha devuelto datos de seguidores en línea. La métrica solo existe en cuentas profesionales con 100 seguidores o más, y los dos últimos días suelen llegar vacíos.",

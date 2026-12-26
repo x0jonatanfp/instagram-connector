@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { resolveProject } from "./context.js";
 import type { UseCaseDeps } from "./context.js";
 import { isoDay, num, shorten, str } from "./fields.js";
@@ -19,7 +19,7 @@ export async function discoverAccount(
     Math.max(Math.trunc(num(params, "limit") ?? DEFAULT_LIMIT), 1),
     MAX_LIMIT,
   );
-  const account = await deps.gateway.discoverAccount(
+  const account = await deps.connector.discoverAccount(
     resolved.project,
     rawUsername,
     limit,

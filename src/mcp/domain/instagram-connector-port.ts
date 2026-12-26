@@ -279,7 +279,7 @@ export interface PublishRequestInput {
   videoVolume?: number;
 }
 
-export interface IgGatewayPort {
+export interface InstagramConnectorPort {
   checkAccount(project: string): Promise<AccountCheck>;
   getQuota(project: string): Promise<QuotaStatus>;
   listMedia(project: string, limit?: number): Promise<readonly MediaSummary[]>;

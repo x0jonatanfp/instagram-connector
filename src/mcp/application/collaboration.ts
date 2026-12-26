@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { resolveProject } from "./context.js";
 import type { UseCaseDeps } from "./context.js";
 import { isoDay, num, shorten, str } from "./fields.js";
@@ -20,7 +20,7 @@ export async function listCollaborationInvites(
 ): Promise<ToolOutcome> {
   const resolved = resolveProject(params, deps.defaultProject);
   if (!resolved.ok) return resolved.outcome;
-  const invites = await deps.gateway.listCollaborationInvites(
+  const invites = await deps.connector.listCollaborationInvites(
     resolved.project,
     limitOf(params),
   );
@@ -57,7 +57,7 @@ export async function respondCollaborationInvite(
   if (typeof accept !== "boolean") {
     return fail("accept es obligatorio y booleano: true acepta, false rechaza.");
   }
-  const answer = await deps.gateway.respondToCollaborationInvite(
+  const answer = await deps.connector.respondToCollaborationInvite(
     resolved.project,
     mediaId,
     accept,
@@ -80,7 +80,7 @@ export async function listCollaborativeMedia(
 ): Promise<ToolOutcome> {
   const resolved = resolveProject(params, deps.defaultProject);
   if (!resolved.ok) return resolved.outcome;
-  const items = await deps.gateway.listCollaborativeMedia(
+  const items = await deps.connector.listCollaborativeMedia(
     resolved.project,
     limitOf(params),
   );
@@ -109,7 +109,7 @@ export async function listCollaborators(
   if (!resolved.ok) return resolved.outcome;
   const mediaId = str(params, "media_id");
   if (!mediaId) return fail("media_id es obligatorio.");
-  const collaborators = await deps.gateway.listCollaborators(
+  const collaborators = await deps.connector.listCollaborators(
     resolved.project,
     mediaId,
   );

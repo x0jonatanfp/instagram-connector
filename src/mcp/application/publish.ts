@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { idempotencyKeyFrom } from "../domain/preview.js";
 import type { UseCaseDeps } from "./context.js";
 import { resolveDraft } from "./draft.js";
@@ -36,7 +36,7 @@ export async function publish(
   }
 
   const idempotencyKey = idempotencyKeyFrom(resolved.hash);
-  const publication = await deps.gateway.publish({
+  const publication = await deps.connector.publish({
     project: resolved.project,
     ...resolved.draft,
     dryRun: false,

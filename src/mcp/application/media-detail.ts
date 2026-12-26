@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { resolveProject } from "./context.js";
 import type { UseCaseDeps } from "./context.js";
 import { isoDay, num, shorten, str } from "./fields.js";
@@ -15,7 +15,7 @@ export async function mediaDetail(
   if (!resolved.ok) return resolved.outcome;
   const mediaId = str(params, "media_id");
   if (!mediaId) return fail("media_id es obligatorio.");
-  const media = await deps.gateway.getMedia(resolved.project, mediaId);
+  const media = await deps.connector.getMedia(resolved.project, mediaId);
   const facts = [
     media.mediaType,
     media.mediaProductType,
@@ -58,7 +58,7 @@ export async function mediaChildren(
   if (!resolved.ok) return resolved.outcome;
   const mediaId = str(params, "media_id");
   if (!mediaId) return fail("media_id es obligatorio.");
-  const children = await deps.gateway.listMediaChildren(
+  const children = await deps.connector.listMediaChildren(
     resolved.project,
     mediaId,
   );
@@ -87,7 +87,7 @@ export async function liveMedia(
     Math.max(Math.trunc(num(params, "limit") ?? DEFAULT_LIMIT), 1),
     MAX_LIMIT,
   );
-  const lives = await deps.gateway.listLiveMedia(resolved.project, limit);
+  const lives = await deps.connector.listLiveMedia(resolved.project, limit);
   if (lives.length === 0) {
     return ok(
       "La cuenta no está en directo ahora mismo. Meta solo devuelve los directos en emisión: no hay histórico.",

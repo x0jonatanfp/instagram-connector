@@ -6,7 +6,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import type { UseCaseDeps } from "../application/context.js";
 import { runInstagramAction } from "../application/execute-instagram-action.js";
-import { IG_SERVER_INSTRUCTIONS } from "../domain/server-instructions.js";
+import { INSTAGRAM_SERVER_INSTRUCTIONS } from "../domain/server-instructions.js";
 import {
   INSTAGRAM_TOOL_ANNOTATIONS,
   INSTAGRAM_TOOL_DEFINITION,
@@ -53,10 +53,10 @@ export async function callInstagramTool(
 
 export function createInstagramMcpServer(deps: UseCaseDeps): Server {
   const server = new Server(
-    { name: "ig-mcp", version: "0.1.0" },
+    { name: "instagram-mcp", version: "0.1.0" },
     {
       capabilities: { tools: {} },
-      instructions: IG_SERVER_INSTRUCTIONS,
+      instructions: INSTAGRAM_SERVER_INSTRUCTIONS,
     },
   );
 

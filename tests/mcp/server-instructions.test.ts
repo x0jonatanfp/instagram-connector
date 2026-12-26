@@ -3,7 +3,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it } from "vitest";
 import { createPreviewRegistry } from "../../src/mcp/application/preview-registry.js";
 import { VALID_ACTIONS } from "../../src/mcp/domain/actions.js";
-import { IG_SERVER_INSTRUCTIONS } from "../../src/mcp/domain/server-instructions.js";
+import { INSTAGRAM_SERVER_INSTRUCTIONS } from "../../src/mcp/domain/server-instructions.js";
 import { INSTAGRAM_TOOL_DEFINITION } from "../../src/mcp/domain/tool-definition.js";
 import { createInstagramMcpServer } from "../../src/mcp/infrastructure/mcp-server.js";
 
@@ -15,7 +15,7 @@ async function connectedClient(): Promise<Client> {
   const [clientTransport, serverTransport] =
     InMemoryTransport.createLinkedPair();
   const server = createInstagramMcpServer({
-    gateway: {
+    connector: {
       checkAccount: async () => ({ id: "1", username: "u" }),
       getQuota: async () => ({
         quotaUsage: 0,
@@ -81,12 +81,12 @@ async function connectedClient(): Promise<Client> {
 describe("server instructions (MCP standard)", () => {
   it("client receives them on initialize with getInstructions()", async () => {
     const client = await connectedClient();
-    expect(client.getInstructions()).toBe(IG_SERVER_INSTRUCTIONS);
+    expect(client.getInstructions()).toBe(INSTAGRAM_SERVER_INSTRUCTIONS);
     await client.close();
   });
 
   it("stay under 8 KB: they ride every turn prompt", () => {
-    expect(Buffer.byteLength(IG_SERVER_INSTRUCTIONS, "utf8")).toBeLessThan(
+    expect(Buffer.byteLength(INSTAGRAM_SERVER_INSTRUCTIONS, "utf8")).toBeLessThan(
       8 * 1024,
     );
   });
@@ -94,7 +94,7 @@ describe("server instructions (MCP standard)", () => {
   it("name every MCP action", () => {
     for (const action of VALID_ACTIONS) {
       expect(
-        new RegExp(`\\b${action}\\b`).test(IG_SERVER_INSTRUCTIONS),
+        new RegExp(`\\b${action}\\b`).test(INSTAGRAM_SERVER_INSTRUCTIONS),
         `${action} no se menciona`,
       ).toBe(true);
     }
@@ -102,7 +102,7 @@ describe("server instructions (MCP standard)", () => {
 
   it("every quoted snake_case name is an action or a param", () => {
     const named =
-      IG_SERVER_INSTRUCTIONS.match(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g) ?? [];
+      INSTAGRAM_SERVER_INSTRUCTIONS.match(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g) ?? [];
     expect(named.length).toBeGreaterThan(5);
     for (const name of new Set(named)) {
       expect(
@@ -122,23 +122,23 @@ describe("server instructions (MCP standard)", () => {
       "delete_media",
       "destacadas",
       "Business/Creator",
-      "IG_ACCOUNT",
+      "INSTAGRAM_ACCOUNT",
       "<cuenta>.env",
-      "IG_MEDIA_BASE_URL",
+      "INSTAGRAM_MEDIA_BASE_URL",
       "127.0.0.1:4005",
       "programación",
       "insights",
     ]) {
-      expect(IG_SERVER_INSTRUCTIONS).toContain(fragment);
+      expect(INSTAGRAM_SERVER_INSTRUCTIONS).toContain(fragment);
     }
   });
 
   it("contains no secrets or chat_id", () => {
-    expect(IG_SERVER_INSTRUCTIONS).not.toMatch(/chat_id/i);
-    expect(IG_SERVER_INSTRUCTIONS).not.toMatch(/[A-Fa-f0-9]{32,}/);
-    expect(IG_SERVER_INSTRUCTIONS).not.toMatch(
+    expect(INSTAGRAM_SERVER_INSTRUCTIONS).not.toMatch(/chat_id/i);
+    expect(INSTAGRAM_SERVER_INSTRUCTIONS).not.toMatch(/[A-Fa-f0-9]{32,}/);
+    expect(INSTAGRAM_SERVER_INSTRUCTIONS).not.toMatch(
       /(?:token|password|secret)\s*[:=]\s*\S{6,}/i,
     );
-    expect(IG_SERVER_INSTRUCTIONS).not.toContain("IG_GATEWAY_TOKEN=");
+    expect(INSTAGRAM_SERVER_INSTRUCTIONS).not.toContain("INSTAGRAM_CONNECTOR_TOKEN=");
   });
 });

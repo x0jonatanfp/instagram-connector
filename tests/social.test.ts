@@ -56,7 +56,7 @@ async function call(method: string, path: string, gateway: MemoryGateway, body?:
   try {
     return await fetch(`http://127.0.0.1:${address.port}${path}`, {
       method,
-      headers: { 'x-ig-gateway-token': 'secret', 'content-type': 'application/json' },
+      headers: { 'x-instagram-connector-token': 'secret', 'content-type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } finally {

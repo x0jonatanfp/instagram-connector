@@ -1,4 +1,4 @@
-# ig-gateway
+# instagram-connector
 
 [English](README.md) · **Español**
 
@@ -88,7 +88,7 @@ El servidor expone una única tool, `instagram`, con `action` más `params`:
 | `hashtag_media` | lectura | Piezas públicas de un hashtag (`feed=top` o `feed=recent`). |
 | `recently_searched_hashtags` | lectura | Hashtags que ocupan la ventana de 7 días ahora mismo. |
 | `discover` | lectura | Datos públicos de otra cuenta Business/Creator. |
-| `publication_status` | lectura | Estado de una publicación por su id del gateway. |
+| `publication_status` | lectura | Estado de una publicación por su id del conector. |
 | `publish_preview` | escritura | Dry run: valida el media y devuelve un `preview_id`. |
 | `publish` | escritura | Publica una vista previa creada en el mismo proceso. |
 | `reply_comment` | escritura | Comenta en una pieza. |
@@ -162,17 +162,17 @@ Los IDs de Página salen de `granular_scopes` (`pages_show_list`) cuando
 
 ### 5. Crear el fichero del registro de cuentas
 
-Cada cuenta se define **una vez**, en `<IG_ACCOUNTS_DIR>/<nombre>.env` (modo 600,
+Cada cuenta se define **una vez**, en `<INSTAGRAM_ACCOUNTS_DIR>/<nombre>.env` (modo 600,
 nunca en git; el directorio por defecto es `./data/accounts`):
 
 ```
-IG_FB_PAGE_TOKEN=…
-IG_FB_ACCOUNT_ID=…        # el ID de la cuenta de Instagram, no el de la Página
-IG_USERNAME=example_studio
+INSTAGRAM_FB_PAGE_TOKEN=…
+INSTAGRAM_FB_ACCOUNT_ID=…        # el ID de la cuenta de Instagram, no el de la Página
+INSTAGRAM_USERNAME=example_studio
 ```
 
-Claves opcionales: `IG_CAPABILITY_ALT_TEXT`, `IG_CAPABILITY_USER_TAGS`,
-`IG_CAPABILITY_COLLABORATORS`, `IG_CAPABILITY_LOCATION` (`0` desactiva esa
+Claves opcionales: `INSTAGRAM_CAPABILITY_ALT_TEXT`, `INSTAGRAM_CAPABILITY_USER_TAGS`,
+`INSTAGRAM_CAPABILITY_COLLABORATORS`, `INSTAGRAM_CAPABILITY_LOCATION` (`0` desactiva esa
 función para la cuenta).
 
 ### 6. Apuntar un proyecto a la cuenta
@@ -181,25 +181,25 @@ Los proyectos no copian ningún token; solo dicen qué cuenta usan en su propio
 `.env`:
 
 ```
-IG_ACCOUNT=example_studio
+INSTAGRAM_ACCOUNT=example_studio
 ```
 
-`--account <nombre>` en el CLI manda sobre `IG_ACCOUNT` y no necesita proyecto.
+`--account <nombre>` en el CLI manda sobre `INSTAGRAM_ACCOUNT` y no necesita proyecto.
 Las claves del registro mandan sobre las del proyecto; un proyecto sin
-`IG_ACCOUNT` sigue funcionando con sus propios `IG_FB_PAGE_TOKEN` y
-`IG_FB_ACCOUNT_ID`. Si la cuenta no está en el registro, el error es
+`INSTAGRAM_ACCOUNT` sigue funcionando con sus propios `INSTAGRAM_FB_PAGE_TOKEN` y
+`INSTAGRAM_FB_ACCOUNT_ID`. Si la cuenta no está en el registro, el error es
 `AUTHENTICATION` y no se publica nada.
 
 ### 7. Servir el media por HTTPS público
 
 Instagram solo descarga la copia preparada desde una URL HTTPS pública, así que
-`IG_MEDIA_BASE_URL` tiene que apuntar a una ruta servida por tu servidor web. El
+`INSTAGRAM_MEDIA_BASE_URL` tiene que apuntar a una ruta servida por tu servidor web. El
 snippet de [`deploy/nginx/ig-media.conf`](deploy/nginx/ig-media.conf) habilita
 solo GET/HEAD sobre ese directorio; ajusta el `alias` a tu ruta de instalación:
 
 ```nginx
 location ^~ /ig-media/ {
-    alias /opt/ig-gateway/data/media/;
+    alias /opt/instagram-connector/data/media/;
     limit_except GET HEAD { deny all; }
     autoindex off;
     try_files $uri =404;
@@ -207,37 +207,37 @@ location ^~ /ig-media/ {
 ```
 
 ```
-IG_MEDIA_BASE_URL=https://your-domain.example/ig-media
+INSTAGRAM_MEDIA_BASE_URL=https://your-domain.example/ig-media
 ```
 
 ### 8. Arrancar el servicio
 
 ```bash
 pnpm install
-cp .env.example .env      # rellena IG_GATEWAY_TOKEN, IG_MEDIA_BASE_URL, …
+cp .env.example .env      # rellena INSTAGRAM_CONNECTOR_TOKEN, INSTAGRAM_MEDIA_BASE_URL, …
 chmod 600 .env
 pnpm build
 node dist/http/server.js
 ```
 
 El servidor HTTP escucha solo en loopback. `GET /health` no pide autenticación;
-el resto de rutas exigen la cabecera `x-ig-gateway-token`.
+el resto de rutas exigen la cabecera `x-instagram-connector-token`.
 
 ### 9. Registrar el servidor MCP
 
 Cualquier cliente MCP stdio puede lanzarlo (el build sale en
-`dist/mcp/ig-mcp.mjs`):
+`dist/mcp/instagram-mcp.mjs`):
 
 ```json
 {
   "mcpServers": {
-    "ig-gateway": {
+    "instagram-connector": {
       "command": "node",
-      "args": ["/opt/ig-gateway/dist/mcp/ig-mcp.mjs"],
+      "args": ["/opt/instagram-connector/dist/mcp/instagram-mcp.mjs"],
       "env": {
-        "IG_GATEWAY_URL": "http://127.0.0.1:4005",
-        "IG_GATEWAY_TOKEN": "<token-del-servicio>",
-        "IG_DEFAULT_PROJECT": "/ruta/al/proyecto"
+        "INSTAGRAM_CONNECTOR_URL": "http://127.0.0.1:4005",
+        "INSTAGRAM_CONNECTOR_TOKEN": "<token-del-servicio>",
+        "INSTAGRAM_DEFAULT_PROJECT": "/ruta/al/proyecto"
       }
     }
   }
@@ -249,23 +249,23 @@ Cualquier cliente MCP stdio puede lanzarlo (el build sale en
 | Variable | Uso |
 | --- | --- |
 | `PORT` | Puerto HTTP, solo loopback. Por defecto `4005`. |
-| `IG_GRAPH_VERSION` | Versión de la Graph API. Por defecto `v27.0`. |
-| `IG_MEDIA_BASE_URL` | URL pública desde la que Instagram descarga. Obligatoria para publicar. |
-| `IG_GATEWAY_TOKEN` | Token esperado en `x-ig-gateway-token`. |
-| `IG_ACCOUNTS_DIR` | Directorio del registro de cuentas. Por defecto `./data/accounts`. |
-| `IG_STAGING_DIR` | Copias de media preparadas. Por defecto `./data/media`. |
-| `IG_STAGING_TTL_HOURS` | Antigüedad tras la que `sweep` borra copias huérfanas. Por defecto `24`. |
-| `IG_PUBLICATION_LOG` | Registro de publicaciones (JSONL). Por defecto `./data/logs/publications.jsonl`. |
-| `IG_CALLS_LOG` | Contador compartido de llamadas; vacío lo deja solo en el proceso. |
-| `IG_QUOTA_TTL_MS` | Caché de la cuota. Por defecto `300000` (5 min). |
-| `IG_MAX_CALLS_PER_MINUTE` | Freno suave de llamadas a Meta. Por defecto `30`. |
-| `IG_DRY_RUN` | `1` recorre el flujo sin llamar a `media_publish`. |
-| `IG_GATEWAY_ENV` | Solo CLI: fichero de entorno que cargar en vez de `<install>/.env`. |
-| `LOG_FILE` | Fichero de log de la aplicación. Por defecto `/var/log/ig-gateway.log`. |
+| `INSTAGRAM_GRAPH_VERSION` | Versión de la Graph API. Por defecto `v27.0`. |
+| `INSTAGRAM_MEDIA_BASE_URL` | URL pública desde la que Instagram descarga. Obligatoria para publicar. |
+| `INSTAGRAM_CONNECTOR_TOKEN` | Token esperado en `x-instagram-connector-token`. |
+| `INSTAGRAM_ACCOUNTS_DIR` | Directorio del registro de cuentas. Por defecto `./data/accounts`. |
+| `INSTAGRAM_STAGING_DIR` | Copias de media preparadas. Por defecto `./data/media`. |
+| `INSTAGRAM_STAGING_TTL_HOURS` | Antigüedad tras la que `sweep` borra copias huérfanas. Por defecto `24`. |
+| `INSTAGRAM_PUBLICATION_LOG` | Registro de publicaciones (JSONL). Por defecto `./data/logs/publications.jsonl`. |
+| `INSTAGRAM_CALLS_LOG` | Contador compartido de llamadas; vacío lo deja solo en el proceso. |
+| `INSTAGRAM_QUOTA_TTL_MS` | Caché de la cuota. Por defecto `300000` (5 min). |
+| `INSTAGRAM_MAX_CALLS_PER_MINUTE` | Freno suave de llamadas a Meta. Por defecto `30`. |
+| `INSTAGRAM_DRY_RUN` | `1` recorre el flujo sin llamar a `media_publish`. |
+| `INSTAGRAM_CONNECTOR_ENV` | Solo CLI: fichero de entorno que cargar en vez de `<install>/.env`. |
+| `LOG_FILE` | Fichero de log de la aplicación. Por defecto `/var/log/instagram-connector.log`. |
 | `LOG_LEVEL` | Nivel de log. Por defecto `info`. |
-| `IG_GATEWAY_URL` | Solo MCP: base del gateway. Por defecto `http://127.0.0.1:4005`. |
-| `IG_GATEWAY_TOKEN` | Solo MCP: el mismo token del servicio. |
-| `IG_DEFAULT_PROJECT` | Solo MCP: proyecto usado cuando la tool no recibe ninguno. |
+| `INSTAGRAM_CONNECTOR_URL` | Solo MCP: base del conector. Por defecto `http://127.0.0.1:4005`. |
+| `INSTAGRAM_CONNECTOR_TOKEN` | Solo MCP: el mismo token del servicio. |
+| `INSTAGRAM_DEFAULT_PROJECT` | Solo MCP: proyecto usado cuando la tool no recibe ninguno. |
 
 El CLI lee `<install>/.env` (dos niveles por encima de `dist/cli/index.js`), así
 que funciona desde cualquier directorio.
@@ -314,7 +314,7 @@ que funciona desde cualquier directorio.
 
 Instagram tiene dos límites distintos: la **cuota de publicación** y el **límite
 de peticiones de la app** (código 4, «Application request limit reached»), que es
-el que se dispara con ráfagas. El gateway está afinado para gastar lo mínimo:
+el que se dispara con ráfagas. El conector está afinado para gastar lo mínimo:
 
 - **Sondeo adaptativo**: tras crear el contenedor se pregunta con espera
   creciente (2 s → 15 s). Perfiles distintos para imagen (tope 45 s) y vídeo
@@ -326,10 +326,10 @@ el que se dispara con ráfagas. El gateway está afinado para gastar lo mínimo:
   quien llama, el CLI y el MCP. Un subcódigo desconocido se muestra tal cual;
   sin `status`, el mensaje dice `Meta no dio detalle`. Solo tienen texto los
   subcódigos que Meta documenta: no publica ninguno propio para duración, edit
-  list, códec, tamaño o audio, así que el gateway no se inventa esas causas.
+  list, códec, tamaño o audio, así que el conector no se inventa esas causas.
   Todo fallo de publicación queda además en `publications.jsonl` como evento
   `publish_failed` con `code`, `subcode`, `retryable` y `message`.
-- **Cuota cacheada** 5 minutos por cuenta (`IG_QUOTA_TTL_MS`); se pregunta
+- **Cuota cacheada** 5 minutos por cuenta (`INSTAGRAM_QUOTA_TTL_MS`); se pregunta
   siempre si queda menos del 20 % de margen, y tras publicar sube sola.
 - **Reintentos con espera** (0 s, 5 s, 20 s) y solo para fallos anteriores a
   `media_publish`. Después de publicar no se reintenta nunca.
@@ -337,7 +337,7 @@ el que se dispara con ráfagas. El gateway está afinado para gastar lo mínimo:
   comprueba en la cuenta si la pieza salió. Si salió, se devuelve como publicada
   (`recovered: true`); si se confirma que no salió, el error es reintentable; si
   no se puede comprobar, se informa y no se reintenta.
-- **Freno suave**: como mucho `IG_MAX_CALLS_PER_MINUTE` llamadas por minuto (30
+- **Freno suave**: como mucho `INSTAGRAM_MAX_CALLS_PER_MINUTE` llamadas por minuto (30
   por defecto). Si se alcanza, espera; nunca falla por esto.
 - **Contador visible**: `check` y `/health` informan de las llamadas hechas en la
   última hora y en el último minuto.
@@ -345,7 +345,7 @@ el que se dispara con ráfagas. El gateway está afinado para gastar lo mínimo:
 ## Logs
 
 El servicio escribe líneas JSON con winston a stderr (lo recoge el journal) y a
-`LOG_FILE` (`/var/log/ig-gateway.log` por defecto, con rotación de logrotate).
+`LOG_FILE` (`/var/log/instagram-connector.log` por defecto, con rotación de logrotate).
 `LOG_LEVEL` filtra los dos destinos, que reciben exactamente las mismas líneas.
 
 Cada publicación comparte un `correlationId` (`publish-<uuid>`) desde antes del
@@ -353,8 +353,8 @@ staging, y todas sus líneas lo llevan: las del caso de uso y las del cliente de
 la Graph API. Para reconstruir una publicación:
 
 ```bash
-journalctl -u ig-gateway | grep 'publish-3f2c…'
-grep '"correlationId":"publish-3f2c…"' /var/log/ig-gateway.log
+journalctl -u instagram-connector | grep 'publish-3f2c…'
+grep '"correlationId":"publish-3f2c…"' /var/log/instagram-connector.log
 ```
 
 | Evento | Nivel | Campos |
@@ -399,7 +399,7 @@ pnpm build
 Para probar la publicación sin llamar a `media_publish`:
 
 ```bash
-IG_DRY_RUN=1 pnpm exec ig-gateway publish --project /ruta/proyecto --media imagen.jpg --caption "Prueba" --dry-run --json
+INSTAGRAM_DRY_RUN=1 pnpm exec instagram-connector publish --project /ruta/proyecto --media imagen.jpg --caption "Prueba" --dry-run --json
 ```
 
 Leer otra cuenta:
@@ -418,7 +418,7 @@ por defecto no cambian).
 
 Los insights aceptan una consulta opcional en los dos alcances: `metrics`
 (separadas por comas), `period`, `breakdown`, `metric_type` y `timeframe`. El
-gateway las valida contra la tabla que documenta Meta para ese alcance y ese
+conector las valida contra la tabla que documenta Meta para ese alcance y ese
 `mediaProductType` antes de llamar: una pieza solo admite `lifetime`, y un
 desglose de la cuenta exige `metric_type=total_value`. Una pieza con `metrics`
 cuesta una llamada extra para saber su tipo; el camino por defecto no la paga.
@@ -475,7 +475,7 @@ Lo mismo por HTTP: `GET`/`POST /v1/collaboration/invites` (el `POST` lleva
 `GET /v1/media/:id/children`, `GET /v1/media/:id/collaborators`,
 `GET /v1/live-media` y `POST`/`DELETE /v1/likes` (`mediaId` o `commentId`,
 nunca los dos). Dar like necesita `instagram_manage_engagement`; sin él Meta
-responde `PERMISSION` y el gateway no reintenta. Meta limita los likes a 50
+responde `PERMISSION` y el conector no reintenta. Meta limita los likes a 50
 peticiones cada 5 s (bloqueo de una hora) y las respuestas de colaboración a 50
 al día. Un carrusel se borra entero por el id del contenedor, nunca por un hijo,
 y los hijos no tienen permalink ni insights propios.
@@ -516,14 +516,14 @@ Lo mismo por HTTP: `GET /v1/tags?project=…&limit=…`,
 `GET /v1/hashtags/:id/media?feed=top|recent&limit=…` y
 `GET /v1/hashtags/recently-searched`. La `#` en `q` se acepta y se quita. Leer y
 comentar menciones necesita `instagram_manage_comments`; cuando Meta rechaza una
-búsqueda de hashtag y la cuenta ya tiene 30 hashtags en la ventana, el gateway
+búsqueda de hashtag y la cuenta ya tiene 30 hashtags en la ventana, el conector
 contesta `RATE_LIMIT` con `retryable: false` y dice cuántas plazas hay ocupadas,
 porque esperar es lo único que lo arregla.
 
 Por HTTP: `GET /v1/account/active-hours?project=…&timezone=…` (UTC si no se
 pasa `timezone`; una zona que no existe da `INVALID_REQUEST`). Devuelve la media
 de cada hora de 0 a 23, las tres horas punta y cuántos días entran. Meta da cada
-día en horas del Pacífico; el gateway las pasa a la zona pedida a partir del
+día en horas del Pacífico; el conector las pasa a la zona pedida a partir del
 final real de cada día, así que los cambios de hora no descuadran nada. Solo
 hay datos en cuentas con 100 seguidores o más, y los dos últimos días suelen
 llegar vacíos porque Meta aún no los ha calculado.
@@ -535,14 +535,14 @@ contenga los nombres soportados.
 ## Despliegue de ejemplo
 
 Compila, copia `dist/` y las dependencias de producción a su lado, y ejecuta
-`dist/http/server.js` como servicio. [`deploy/ig-gateway.service.example`](deploy/ig-gateway.service.example)
+`dist/http/server.js` como servicio. [`deploy/instagram-connector.service.example`](deploy/instagram-connector.service.example)
 es una unidad de systemd con los secretos en un `EnvironmentFile` fuera del
 repositorio; [`Makefile`](Makefile) automatiza los mismos pasos: `make deploy`
 instala en `DEST` y `make deploy DEST=/ruta` elige otro prefijo, que un
 `local.mk` ignorado por git (`DEST := …`) conserva para la siguiente ejecución.
 
 El directorio de media tiene que ser legible por el servidor web que sirve
-`IG_MEDIA_BASE_URL`, e `IG_STAGING_DIR` tiene que coincidir con el `alias` de
+`INSTAGRAM_MEDIA_BASE_URL`, e `INSTAGRAM_STAGING_DIR` tiene que coincidir con el `alias` de
 nginx.
 
 ## Licencia

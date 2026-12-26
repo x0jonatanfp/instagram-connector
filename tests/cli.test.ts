@@ -5,7 +5,7 @@ import { installEnvFile } from '../src/infrastructure/index.js';
 
 const BUNDLE_BANNER = "import{createRequire}from'module';const require=createRequire(import.meta.url);";
 
-function runCli(args: string[]) { return new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve) => { const child = spawn(process.execPath, [join(process.cwd(), 'node_modules/esbuild/bin/esbuild'), 'src/cli/index.ts', '--bundle', '--platform=node', '--format=esm', '--outfile=/tmp/ig-gateway-cli-test.mjs', `--banner:js=${BUNDLE_BANNER}`], { cwd: process.cwd() }); let output = ''; let error = ''; child.stdout.on('data', (chunk) => { output += chunk; }); child.stderr.on('data', (chunk) => { error += chunk; }); child.on('close', () => { const command = spawn(process.execPath, ['/tmp/ig-gateway-cli-test.mjs', ...args], { cwd: process.cwd() }); let stdout = ''; let stderr = ''; command.stdout.on('data', (chunk) => { stdout += chunk; }); command.stderr.on('data', (chunk) => { stderr += chunk; }); command.on('close', (code) => resolve({ code, stdout, stderr })); }); }); }
+function runCli(args: string[]) { return new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve) => { const child = spawn(process.execPath, [join(process.cwd(), 'node_modules/esbuild/bin/esbuild'), 'src/cli/index.ts', '--bundle', '--platform=node', '--format=esm', '--outfile=/tmp/instagram-connector-cli-test.mjs', `--banner:js=${BUNDLE_BANNER}`], { cwd: process.cwd() }); let output = ''; let error = ''; child.stdout.on('data', (chunk) => { output += chunk; }); child.stderr.on('data', (chunk) => { error += chunk; }); child.on('close', () => { const command = spawn(process.execPath, ['/tmp/instagram-connector-cli-test.mjs', ...args], { cwd: process.cwd() }); let stdout = ''; let stderr = ''; command.stdout.on('data', (chunk) => { stdout += chunk; }); command.stderr.on('data', (chunk) => { stderr += chunk; }); command.on('close', (code) => resolve({ code, stdout, stderr })); }); }); }
 
 describe('CLI', () => {
   it('returns JSON usage errors with exit code 2', async () => { const result = await runCli(['unknown', '--json']); expect(result.code).toBe(2); expect(JSON.parse(result.stderr)).toMatchObject({ code: 'INVALID_REQUEST' }); });
@@ -63,7 +63,7 @@ describe('CLI', () => {
   });
 
   it('loads the install .env, not an absolute path', () => {
-    expect(installEnvFile('file:///opt/ig-gateway/dist/cli/index.js')).toBe('/opt/ig-gateway/.env');
-    expect(installEnvFile('file:///opt/app/ig-gateway/src/cli/index.ts')).toBe('/opt/app/ig-gateway/.env');
+    expect(installEnvFile('file:///opt/instagram-connector/dist/cli/index.js')).toBe('/opt/instagram-connector/.env');
+    expect(installEnvFile('file:///opt/app/instagram-connector/src/cli/index.ts')).toBe('/opt/app/instagram-connector/.env');
   });
 });

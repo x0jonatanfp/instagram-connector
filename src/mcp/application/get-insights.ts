@@ -1,4 +1,4 @@
-import type { InsightRecord, InsightsQueryInput, ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { InsightRecord, InsightsQueryInput, ToolOutcome } from "../domain/instagram-connector-port.js";
 import { resolveProject } from "./context.js";
 import type { UseCaseDeps } from "./context.js";
 import { str } from "./fields.js";
@@ -39,7 +39,7 @@ export async function getInsights(
     ...(str(params, "timeframe") === "" ? {} : { timeframe: str(params, "timeframe") }),
   };
   const mediaId = str(params, "media_id");
-  const insights = await deps.gateway.getInsights(
+  const insights = await deps.connector.getInsights(
     resolved.project,
     mediaId === "" ? undefined : mediaId,
     Object.keys(query).length === 0 ? undefined : query,

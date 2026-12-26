@@ -1,10 +1,10 @@
-# AGENTS.md · ig-gateway
+# AGENTS.md · instagram-connector
 
 Guide for coding agents. What it is, how it is configured, how the MCP is registered and how it is deployed is in `README.md` (and `README.es.md`).
 
 ## What it is
 
-Local gateway that publishes to Instagram through Meta's Graph API. A single exit point for all projects: it enforces the quota, the request limit and the publication log. It has three input adapters that share the same use cases: HTTP (`src/http/`), CLI (`src/cli/`) and an MCP server (`src/mcp/`). The MCP **does not** call the use cases: it is an HTTP client of the running service, so that the quota and the log live in one place.
+Local connector that publishes to Instagram through Meta's Graph API. A single exit point for all projects: it enforces the quota, the request limit and the publication log. It has three input adapters that share the same use cases: HTTP (`src/http/`), CLI (`src/cli/`) and an MCP server (`src/mcp/`). The MCP **does not** call the use cases: it is an HTTP client of the running service, so that the quota and the log live in one place.
 
 **Publishing goes out at once.** There is no scheduling and no drafts; a published piece can only be removed with `DELETE /v1/media/:id`, which is itself irreversible. Treat both as production operations.
 
@@ -22,7 +22,7 @@ Hexagonal in `src/`, with dependencies pointing inwards:
   - `config/InstallEnvFile.ts`.
 - `http/app.ts` and `http/server.ts`: Express routes (`/health`, `/v1/publications`, `/v1/quota`, `/v1/media`, `GET`/`DELETE /v1/media/:id`, `/v1/media/:id/children`, `/v1/media/:id/collaborators`, `/v1/media/:id/insights`, `/v1/account/insights`, `/v1/live-media`, `/v1/media/:id/comments`, `/v1/stories`, `/v1/comments/:id/replies`, `/v1/accounts/check`, `/v1/discovery/:username`, `/v1/account/active-hours`, `/v1/audio`, `/v1/audio/:id`, `/v1/tags`, `/v1/mentions/media/:id`, `/v1/mentions/comment/:id`, `POST /v1/mentions`, `/v1/collaboration/invites` (GET and POST), `/v1/collaboration/media`, `POST`/`DELETE /v1/likes`, `/v1/hashtags/search`, `/v1/hashtags/recently-searched`, `/v1/hashtags/:id`, `/v1/hashtags/:id/media`...). Each route composes its use case.
 - `cli/index.ts`: command-line subcommands over the same use cases.
-- `mcp/`: MCP server with its own `domain/` (`ig-gateway-port.ts`, `actions.ts`, `preview.ts`, `media-rules.ts`, `server-instructions.ts`), `application/` (`publish-preview.ts`, `publish.ts`, `execute-instagram-action.ts`, `preview-registry.ts`...) and `infrastructure/config.ts`. It calls the service's HTTP.
+- `mcp/`: MCP server with its own `domain/` (`instagram-connector-port.ts`, `actions.ts`, `preview.ts`, `media-rules.ts`, `server-instructions.ts`), `application/` (`publish-preview.ts`, `publish.ts`, `execute-instagram-action.ts`, `preview-registry.ts`...) and `infrastructure/config.ts`. It calls the service's HTTP.
 
 Publishing flow: the use case validates the media and the caption → the quota → `GraphClient` creates the container, polls until `FINISHED` and calls `media_publish` → the publication is recorded in the JSONL log. In the MCP, `publish-preview` returns a `preview_id` and `publish` requires that same content.
 
@@ -31,7 +31,7 @@ Publishing flow: the use case validates the media and the caption → the quota 
 | Command | What it does |
 | --- | --- |
 | `pnpm install` | Installs dependencies (`--frozen-lockfile` in the Makefile). |
-| `pnpm build` | Typecheck and esbuild to `dist/` (CLI, HTTP and `dist/mcp/ig-mcp.mjs`). |
+| `pnpm build` | Typecheck and esbuild to `dist/` (CLI, HTTP and `dist/mcp/instagram-mcp.mjs`). |
 | `pnpm typecheck` | `tsc --noEmit`. |
 | `pnpm test` / `test:coverage` / `test:watch` | Vitest. |
 | `make deploy` | Requires a clean tree. Then build, syncs `dist/`, reinstalls production dependencies at the destination, and restarts the unit. **Uses `sudo`. Do not run it without an explicit order.** |
@@ -42,7 +42,7 @@ Publishing flow: the use case validates the media and the caption → the quota 
 ## How to test a change
 
 - Tests in `*.test.ts` (26 files), with Vitest. The use cases are tested with `memory.ts` and doubles of the ports.
-- To exercise publishing **without** calling `media_publish`, use dry-run mode: `IG_DRY_RUN` (see the README, development section). Never test real publications in the tests.
+- To exercise publishing **without** calling `media_publish`, use dry-run mode: `INSTAGRAM_DRY_RUN` (see the README, development section). Never test real publications in the tests.
 - Before accepting a change: `pnpm test && pnpm typecheck && pnpm build`.
 - Every new action, validation or fixed bug comes with its test in the same change.
 
@@ -55,7 +55,7 @@ Publishing flow: the use case validates the media and the caption → the quota 
 
 ## Decisions and pitfalls
 
-- **No scheduling.** `published=false` with `scheduled_publish_time` returns an error. Scheduling is the responsibility of each project (cron or queue), not of the gateway.
+- **No scheduling.** `published=false` with `scheduled_publish_time` returns an error. Scheduling is the responsibility of each project (cron or queue), not of the connector.
 - **Deletion is irreversible.** `DELETE /{ig-media-id}` needs `instagram_manage_contents`; a carousel is deleted whole by the container id, never by a child. It is not retried and it is recorded as its own `media_deleted` event in the JSONL. In the MCP it requires `confirm: true`.
 - **Stories are ephemeral.** `GET /{ig-user-id}/stories` only returns the last 24 h, omits `media_url` on videos with copyrighted audio and never includes Live Video. The API cannot add them to highlights.
 - **Tags and mentions.** `/tags` ships only the `after` cursor, never `paging.next`: paging by `next` would silently return one page. `mentioned_media` and `mentioned_comment` expand the account node with `fields` and Meta drops the `@` from the caption. Answering goes through `POST /{ig-user-id}/mentions` (`media_id`, `message`, optional `comment_id`); stories cannot be read or answered by API. Mentions per caption are unverified: `Caption.MAX_MENTIONS` is 20 because Meta documents 20, but other sources say 3 and nobody has checked it against a real publication.
@@ -64,10 +64,10 @@ Publishing flow: the use case validates the media and the caption → the quota 
 - **Insights are validated before calling.** `domain/Insights.ts` keeps the tables Meta documents per scope (piece type and account). A piece is always `lifetime`; a breakdown needs `metric_type=total_value` on the account; demographic metrics need `timeframe`. Asking a piece for metrics costs one extra `getMedia` to learn its `mediaProductType`; the default path (no metrics) is unchanged and does not pay it.
 - **Comment replies are their own endpoint.** `GET`/`POST /{ig-comment-id}/replies` list and create replies on a comment without changing what `reply_comment` (which comments on the piece) does. Meta does not accept replies to replies or to hidden comments.
 - **Retries only before publishing.** The retries (0 s, 5 s, 20 s) cover only failures before `media_publish`. After publishing, it is never retried.
-- **Meta downloads the staged media itself.** When that download fails, Meta answers subcode `2207003` with no container: `createMediaContainer` repeats that one piece (`IG_MEDIA_ATTEMPTS`, 6 by default; `IG_MEDIA_RETRY_DELAY_MS`, 2 s) and appends `?r=<attempt>` so the failure is not served from cache. It is a connection problem on Meta's side, not a bad file.
+- **Meta downloads the staged media itself.** When that download fails, Meta answers subcode `2207003` with no container: `createMediaContainer` repeats that one piece (`INSTAGRAM_MEDIA_ATTEMPTS`, 6 by default; `INSTAGRAM_MEDIA_RETRY_DELAY_MS`, 2 s) and appends `?r=<attempt>` so the failure is not served from cache. It is a connection problem on Meta's side, not a bad file.
 - **Container failure detail.** The container is polled with `status_code,status`; when `status_code` is `ERROR`, `status` is Meta's error subcode. It goes into the message and into `subcode`, so HTTP, CLI, MCP and the caller's `result.json` show why. Meanings live in `domain/ContainerStatus.ts` and cover only documented subcodes: do not invent causes Meta does not publish. Every failed publication is logged as a `publish_failed` event in the JSONL.
-- **Verifying an unknown result.** If `media_publish` fails, the gateway checks the account: if the publication went out, it responds as published with `recovered: true`. Do not retry blindly.
-- **App request limit.** It is different from the publishing quota (100 every 24 h). The gateway applies its own throttle (`IG_MAX_CALLS_PER_MINUTE`) and a quota cache (`IG_QUOTA_TTL_MS`).
+- **Verifying an unknown result.** If `media_publish` fails, the connector checks the account: if the publication went out, it responds as published with `recovered: true`. Do not retry blindly.
+- **App request limit.** It is different from the publishing quota (100 every 24 h). The connector applies its own throttle (`INSTAGRAM_MAX_CALLS_PER_MINUTE`) and a quota cache (`INSTAGRAM_QUOTA_TTL_MS`).
 - **Hashtag cap.** Lowered from 30 to 5 (commit `1f4bec7`), which is the real limit of the API.
 - **Audio on reels.** `audioId`, `audioVolume` and `videoVolume` are reels-only and reach Meta as `audio_configuration` when the container is created (Audio API, 1-jun-2026). `audioName` is not music: it is the label of the video's own original audio. Searching (`GET /ig_audio`, use case `SearchAudio`) is read-only and attaches nothing by itself. Attaching audio to a real publication has not been verified yet.
 - **Input errors.** An invalid input responds 400, not 500 (commit `cea7445`).

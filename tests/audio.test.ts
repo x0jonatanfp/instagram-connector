@@ -181,7 +181,7 @@ async function withApp(gateway: MemoryGateway, run: (base: string) => Promise<vo
     await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   }
 }
-const headers = { 'x-ig-gateway-token': 'gateway-secret', 'content-type': 'application/json' };
+const headers = { 'x-instagram-connector-token': 'gateway-secret', 'content-type': 'application/json' };
 
 describe('http audio', () => {
   it('GET /v1/audio returns the tracks and forwards the filters', async () => {

@@ -13,8 +13,8 @@ async function request(path: string, init: RequestInit = {}, log = new MemoryLog
 describe('http', () => {
   it('serves health without auth', async () => { const response = await request('/health'); expect(response.status).toBe(200); expect(await response.json()).toMatchObject({ ok: true }); });
   it('requires header auth outside health', async () => { expect((await request('/v1/quota?project=/tmp')).status).toBe(401); });
-  it('validates project and returns JSON error', async () => { const response = await request('/v1/quota', { headers: { 'x-ig-gateway-token': 'gateway-secret' } }); expect(response.status).toBe(400); expect(await response.json()).toMatchObject({ code: 'INVALID_REQUEST' }); });
-  it('serves quota with auth', async () => { const response = await request('/v1/quota?project=/tmp', { headers: { 'x-ig-gateway-token': 'gateway-secret' } }); expect(response.status).toBe(200); expect(await response.json()).toMatchObject({ quotaRemaining: 25 }); });
+  it('validates project and returns JSON error', async () => { const response = await request('/v1/quota', { headers: { 'x-instagram-connector-token': 'gateway-secret' } }); expect(response.status).toBe(400); expect(await response.json()).toMatchObject({ code: 'INVALID_REQUEST' }); });
+  it('serves quota with auth', async () => { const response = await request('/v1/quota?project=/tmp', { headers: { 'x-instagram-connector-token': 'gateway-secret' } }); expect(response.status).toBe(200); expect(await response.json()).toMatchObject({ quotaRemaining: 25 }); });
   it('lists account media with its permalink', async () => {
     const app = createApp({
       gateway: Object.assign(new MemoryGateway(account), {
@@ -33,7 +33,7 @@ describe('http', () => {
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('server address missing');
     try {
-      const response = await fetch(`http://127.0.0.1:${address.port}/v1/media?project=/tmp`, { headers: { 'x-ig-gateway-token': 'gateway-secret' } });
+      const response = await fetch(`http://127.0.0.1:${address.port}/v1/media?project=/tmp`, { headers: { 'x-instagram-connector-token': 'gateway-secret' } });
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual([
         { id: '1', permalink: 'https://www.instagram.com/p/aaa/', caption: 'con #examplecommunity', mediaType: 'IMAGE' },
@@ -43,7 +43,7 @@ describe('http', () => {
       await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     }
   });
-  it('returns 404/200 for publication lookup and maps gateway failures', async () => { const log = new MemoryLog(); const publication: Publication = { id: 'pub-1', accountId: '1', mediaIds: [], type: 'photo', caption: '', status: 'published', createdAt: new Date().toISOString() }; await log.append(publication); const found = await request('/v1/publications/pub-1', { headers: { 'x-ig-gateway-token': 'gateway-secret' } }, log); expect(found.status).toBe(200); expect(await found.json()).toMatchObject({ id: 'pub-1' }); const missing = await request('/v1/publications/missing', { headers: { 'x-ig-gateway-token': 'gateway-secret' } }, log); expect(missing.status).toBe(404); });
+  it('returns 404/200 for publication lookup and maps gateway failures', async () => { const log = new MemoryLog(); const publication: Publication = { id: 'pub-1', accountId: '1', mediaIds: [], type: 'photo', caption: '', status: 'published', createdAt: new Date().toISOString() }; await log.append(publication); const found = await request('/v1/publications/pub-1', { headers: { 'x-instagram-connector-token': 'gateway-secret' } }, log); expect(found.status).toBe(200); expect(await found.json()).toMatchObject({ id: 'pub-1' }); const missing = await request('/v1/publications/missing', { headers: { 'x-instagram-connector-token': 'gateway-secret' } }, log); expect(missing.status).toBe(404); });
   it('returns the container failure detail in the POST /v1/publications body', async () => {
     const gateway = new MemoryGateway(account);
     gateway.nextError = new PublicationError(
@@ -52,7 +52,7 @@ describe('http', () => {
     );
     const response = await request('/v1/publications', {
       method: 'POST',
-      headers: { 'x-ig-gateway-token': 'gateway-secret', 'content-type': 'application/json' },
+      headers: { 'x-instagram-connector-token': 'gateway-secret', 'content-type': 'application/json' },
       body: JSON.stringify({ project: '/tmp', media: [{ path: '/tmp/reel.mp4' }], type: 'reel' }),
     }, new MemoryLog(), undefined, gateway);
     expect(response.status).toBe(500);
@@ -70,7 +70,7 @@ describe('http', () => {
       );
       await request('/v1/publications?envFile=/secret/path.env', {
         method: 'POST',
-        headers: { 'x-ig-gateway-token': 'gateway-secret', 'content-type': 'application/json' },
+        headers: { 'x-instagram-connector-token': 'gateway-secret', 'content-type': 'application/json' },
         body: JSON.stringify({ project: '/tmp', media: [{ path: '/tmp/reel.mp4' }], type: 'reel', caption: 'texto privado' }),
       }, new MemoryLog(), undefined, gateway);
       const httpFailure = (logged.mock.calls as unknown as [string, Record<string, unknown>][]).filter(([message]) => message === 'request failed');
@@ -95,7 +95,7 @@ describe('http', () => {
       gateway.nextError = new Error('boom inesperado');
       const response = await request('/v1/publications', {
         method: 'POST',
-        headers: { 'x-ig-gateway-token': 'gateway-secret', 'content-type': 'application/json' },
+        headers: { 'x-instagram-connector-token': 'gateway-secret', 'content-type': 'application/json' },
         body: JSON.stringify({ project: '/tmp', media: [{ path: '/tmp/a.jpg' }], type: 'photo' }),
       }, new MemoryLog(), undefined, gateway);
       expect(response.status).toBe(500);
@@ -110,7 +110,7 @@ describe('http', () => {
   it('logs one line per request, without query or health checks', async () => {
     const logged = vi.spyOn(logger, 'info').mockImplementation(() => logger);
     try {
-      await (await request('/v1/quota?project=/secret/project', { headers: { 'x-ig-gateway-token': 'gateway-secret' } })).text();
+      await (await request('/v1/quota?project=/secret/project', { headers: { 'x-instagram-connector-token': 'gateway-secret' } })).text();
       await (await request('/health')).text();
       await new Promise((resolve) => setTimeout(resolve, 20));
       const calls = (logged.mock.calls as unknown as [string, Record<string, unknown>][]).filter(([message]) => message === 'request');

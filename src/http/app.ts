@@ -33,7 +33,7 @@ export function createApp(dependencies: HttpDependencies) {
 
   app.get('/health', (_request, response) => response.json({
     ok: true,
-    service: 'ig-gateway',
+    service: 'instagram-connector',
     ...(dependencies.gateway.getCallStats ? { calls: dependencies.gateway.getCallStats() } : {}),
   }));
   app.use((request, response, next) => authenticate(request, response, next, dependencies.authToken));
@@ -241,7 +241,7 @@ export function createApp(dependencies: HttpDependencies) {
 
 function authenticate(request: Request, response: Response, next: NextFunction, expected?: string): void {
   if (!expected || request.path === '/health') return next();
-  const received = request.header('x-ig-gateway-token');
+  const received = request.header('x-instagram-connector-token');
   if (received !== expected) { response.status(401).json({ error: 'Unauthorized' }); return; }
   next();
 }

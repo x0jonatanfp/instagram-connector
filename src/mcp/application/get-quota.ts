@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { resolveProject } from "./context.js";
 import type { UseCaseDeps } from "./context.js";
 import { formatSeconds } from "./fields.js";
@@ -10,7 +10,7 @@ export async function getQuota(
 ): Promise<ToolOutcome> {
   const resolved = resolveProject(params, deps.defaultProject);
   if (!resolved.ok) return resolved.outcome;
-  const quota = await deps.gateway.getQuota(resolved.project);
+  const quota = await deps.connector.getQuota(resolved.project);
   const period =
     quota.quotaDuration === undefined
       ? ""

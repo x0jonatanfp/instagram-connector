@@ -5,10 +5,10 @@ import {
 } from "../domain/actions.js";
 import {
   ConfigurationError,
-  GatewayError,
-  describeGatewayError,
-} from "../domain/gateway-error.js";
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+  ConnectorError,
+  describeConnectorError,
+} from "../domain/connector-error.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { checkAccount } from "./check-account.js";
 import type { UseCaseDeps } from "./context.js";
 import { discoverAccount } from "./discover-account.js";
@@ -133,8 +133,8 @@ export async function runInstagramAction(
     if (error instanceof ConfigurationError) {
       return fail(error.message);
     }
-    if (error instanceof GatewayError) {
-      return fail(describeGatewayError(error));
+    if (error instanceof ConnectorError) {
+      return fail(describeConnectorError(error));
     }
     return fail(
       `Error inesperado: ${error instanceof Error ? error.message : String(error)}`,

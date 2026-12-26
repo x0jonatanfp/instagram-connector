@@ -39,7 +39,7 @@ it('covers optional metadata, explicit type and staging copy failure', async () 
 });
 
 it('resolves direct .env and configurable capabilities', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'ig-env-direct-')); await writeFile(join(root, '.env'), 'IG_FB_PAGE_TOKEN=xvoid\nIG_FB_ACCOUNT_ID=99\nIG_CAPABILITY_ALT_TEXT=0\nIG_CAPABILITY_USER_TAGS=0\nIG_CAPABILITY_COLLABORATORS=0\nIG_CAPABILITY_LOCATION=0\n'); const resolved = await new EnvAccountResolver().resolve(root); expect(resolved.id).toBe('99'); expect(resolved.capabilities.has('alt_text')).toBe(false); expect(resolved.capabilities.has('user_tags')).toBe(false); expect(resolved.capabilities.has('collaborators')).toBe(false); expect(resolved.capabilities.has('location')).toBe(false);
+  const root = await mkdtemp(join(tmpdir(), 'ig-env-direct-')); await writeFile(join(root, '.env'), 'INSTAGRAM_FB_PAGE_TOKEN=xvoid\nINSTAGRAM_FB_ACCOUNT_ID=99\nINSTAGRAM_CAPABILITY_ALT_TEXT=0\nINSTAGRAM_CAPABILITY_USER_TAGS=0\nINSTAGRAM_CAPABILITY_COLLABORATORS=0\nINSTAGRAM_CAPABILITY_LOCATION=0\n'); const resolved = await new EnvAccountResolver().resolve(root); expect(resolved.id).toBe('99'); expect(resolved.capabilities.has('alt_text')).toBe(false); expect(resolved.capabilities.has('user_tags')).toBe(false); expect(resolved.capabilities.has('collaborators')).toBe(false); expect(resolved.capabilities.has('location')).toBe(false);
 });
 
 it('sweeps only expired TTL and tolerates a missing root', async () => {
@@ -47,7 +47,7 @@ it('sweeps only expired TTL and tolerates a missing root', async () => {
 });
 
 it('resolves .env files, comments, quotes and values with equals', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'ig-env-')); await writeFile(join(root, '.env.example'), 'IG_FB_PAGE_TOKEN=bad'); await writeFile(join(root, '.env.zz'), '# comment\nNO_EQUALS\nIG_FB_PAGE_TOKEN="token=with=equals"\nIG_FB_ACCOUNT_ID = 42\n'); const resolved = await new EnvAccountResolver().resolve(root); expect(resolved.id).toBe('42'); expect(resolved.accessToken).toBe('token=with=equals'); const explicit = join(root, 'explicit'); await writeFile(explicit, 'IG_FB_PAGE_TOKEN=canonical\nIG_FB_ACCOUNT_ID=1\n'); expect((await new EnvAccountResolver().resolve(root, explicit)).accessToken).toBe('canonical'); await expect(new EnvAccountResolver().resolve(join(root, 'missing'))).rejects.toMatchObject({ code: 'AUTHENTICATION' });
+  const root = await mkdtemp(join(tmpdir(), 'ig-env-')); await writeFile(join(root, '.env.example'), 'INSTAGRAM_FB_PAGE_TOKEN=bad'); await writeFile(join(root, '.env.zz'), '# comment\nNO_EQUALS\nINSTAGRAM_FB_PAGE_TOKEN="token=with=equals"\nINSTAGRAM_FB_ACCOUNT_ID = 42\n'); const resolved = await new EnvAccountResolver().resolve(root); expect(resolved.id).toBe('42'); expect(resolved.accessToken).toBe('token=with=equals'); const explicit = join(root, 'explicit'); await writeFile(explicit, 'INSTAGRAM_FB_PAGE_TOKEN=canonical\nINSTAGRAM_FB_ACCOUNT_ID=1\n'); expect((await new EnvAccountResolver().resolve(root, explicit)).accessToken).toBe('canonical'); await expect(new EnvAccountResolver().resolve(join(root, 'missing'))).rejects.toMatchObject({ code: 'AUTHENTICATION' });
 });
 
 it('integrates a three-item carousel with real staging, cleanup and log', async () => {

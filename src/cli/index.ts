@@ -7,7 +7,7 @@ import { toPublicAccount } from '../domain/Account.js';
 import type { HashtagFeed } from '../domain/Hashtags.js';
 import type { UserTag } from '../domain/MediaItem.js';
 
-for (const candidate of [process.env.IG_GATEWAY_ENV, installEnvFile(import.meta.url)]) {
+for (const candidate of [process.env.INSTAGRAM_CONNECTOR_ENV, installEnvFile(import.meta.url)]) {
   if (!candidate) continue;
   try { process.loadEnvFile(candidate); } catch {}
 }
@@ -111,7 +111,7 @@ async function main(): Promise<unknown> {
       if (has('--invites')) return new ListCollaborationInvites(d.gateway, d.resolver).execute(project, get('--env-file'), limit);
       throw new PublicationError('collaboration needs --invites, --accept <media>, --reject <media>, --media or --collaborators <media>', { code: 'INVALID_REQUEST', retryable: false, status: 2 });
     }
-    case 'sweep': return new SweepStaging(d.staging).execute(Number(process.env.IG_STAGING_TTL_HOURS ?? 24) * 60 * 60 * 1000);
+    case 'sweep': return new SweepStaging(d.staging).execute(Number(process.env.INSTAGRAM_STAGING_TTL_HOURS ?? 24) * 60 * 60 * 1000);
     default: throw new PublicationError('Usage: publish|check|quota|media|discover|comments|delete-media|stories|replies|tags|mentions|hashtag|insights|active-hours|live-media|audio|like|collaboration|sweep', { code: 'INVALID_REQUEST', retryable: false, status: 2 });
   }
 }

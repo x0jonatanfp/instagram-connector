@@ -11,7 +11,7 @@ export const INSTAGRAM_TOOL_ANNOTATIONS = {
 export const INSTAGRAM_TOOL_DEFINITION = {
   name: INSTAGRAM_TOOL_NAME,
   description:
-    "Instagram through the local ig-gateway (never talks to Meta). Answers in Spanish. " +
+    "Instagram through the local instagram-connector (never talks to Meta). Answers in Spanish. " +
     "Read: check(project?) resolves the account + Meta calls; quota(project?); media(project?,limit?); " +
     "media_detail(media_id); media_children(media_id); live_media(project?,limit?) only lives on air now; media_collaborators(media_id); " +
     "insights(media_id?,metrics?,period?,breakdown?,metric_type?,timeframe?) a piece (media_id) or the account (no media_id); active_hours(project?,timezone?) average followers online per hour (last ~30 days); comments(media_id); replies(comment_id); stories(project?,limit?) active stories (24 h only); discover(username,project?,limit?) public data of another Business/Creator account; " +
@@ -27,7 +27,7 @@ export const INSTAGRAM_TOOL_DEFINITION = {
     "hide_comment(comment_id,confirm:true); unhide_comment(comment_id,confirm:true); " +
     "delete_comment(comment_id,confirm:true); open_comments(media_id,confirm:true); close_comments(media_id,confirm:true); " +
     "delete_media(media_id,confirm:true) deletes a post, carousel, reel or story forever. " +
-    "project is a path whose .env has IG_ACCOUNT; falls back to IG_DEFAULT_PROJECT. Media = absolute paths that exist.",
+    "project is a path whose .env has INSTAGRAM_ACCOUNT; falls back to INSTAGRAM_DEFAULT_PROJECT. Media = absolute paths that exist.",
   parameters: {
     type: "object",
     properties: {
@@ -44,7 +44,7 @@ export const INSTAGRAM_TOOL_DEFINITION = {
           project: {
             type: "string",
             description:
-              "Ruta del proyecto cuyo .env lleva IG_ACCOUNT. Si falta, se usa IG_DEFAULT_PROJECT. Acciones: todas menos publication_status.",
+              "Ruta del proyecto cuyo .env lleva INSTAGRAM_ACCOUNT. Si falta, se usa INSTAGRAM_DEFAULT_PROJECT. Acciones: todas menos publication_status.",
           },
           limit: {
             type: "number",
@@ -220,7 +220,7 @@ export const INSTAGRAM_TOOL_DEFINITION = {
           id: {
             type: "string",
             description:
-              "Id de la publicación del gateway (publication-… o dry-run-…). Acción: publication_status.",
+              "Id de la publicación del conector (publication-… o dry-run-…). Acción: publication_status.",
           },
         },
       },

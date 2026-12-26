@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { resolveProject } from "./context.js";
 import type { UseCaseDeps } from "./context.js";
 import { shorten, str } from "./fields.js";
@@ -26,7 +26,7 @@ export async function replyComment(
   const text = str(params, "text");
   if (!mediaId) return fail("media_id es obligatorio.");
   if (!text) return fail("text es obligatorio: la respuesta que se publica.");
-  const comment = await deps.gateway.replyComment(
+  const comment = await deps.connector.replyComment(
     resolved.project,
     mediaId,
     text,
@@ -46,7 +46,7 @@ export async function hideComment(
   if (!resolved.ok) return resolved.outcome;
   const commentId = str(params, "comment_id");
   if (!commentId) return fail("comment_id es obligatorio.");
-  const comment = await deps.gateway.hideComment(resolved.project, commentId);
+  const comment = await deps.connector.hideComment(resolved.project, commentId);
   return ok(`Comentario ${comment.id} oculto.`);
 }
 
@@ -60,7 +60,7 @@ export async function unhideComment(
   if (!resolved.ok) return resolved.outcome;
   const commentId = str(params, "comment_id");
   if (!commentId) return fail("comment_id es obligatorio.");
-  const comment = await deps.gateway.unhideComment(
+  const comment = await deps.connector.unhideComment(
     resolved.project,
     commentId,
   );
@@ -77,7 +77,7 @@ export async function deleteComment(
   if (!resolved.ok) return resolved.outcome;
   const commentId = str(params, "comment_id");
   if (!commentId) return fail("comment_id es obligatorio.");
-  const comment = await deps.gateway.deleteComment(
+  const comment = await deps.connector.deleteComment(
     resolved.project,
     commentId,
   );
@@ -110,7 +110,7 @@ async function setComments(
   if (!resolved.ok) return resolved.outcome;
   const mediaId = str(params, "media_id");
   if (!mediaId) return fail("media_id es obligatorio.");
-  await deps.gateway.setComments(resolved.project, mediaId, enabled);
+  await deps.connector.setComments(resolved.project, mediaId, enabled);
   return ok(
     enabled
       ? `Comentarios abiertos en la pieza ${mediaId}.`

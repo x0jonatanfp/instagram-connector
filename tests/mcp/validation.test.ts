@@ -4,7 +4,7 @@ import { runInstagramAction } from "../../src/mcp/application/execute-instagram-
 import { MAX_CAPTION_CHARS, MAX_HASHTAGS } from "../../src/mcp/domain/media-rules.js";
 import {
   cleanupTempMedia,
-  createFakeGateway,
+  createFakeConnector,
   makeDeps,
   tempMedia,
 } from "./helpers.js";
@@ -16,35 +16,35 @@ const paths = (count: number) =>
 
 async function previewWith(
   params: Record<string, unknown>,
-  gateway = createFakeGateway(),
+  connector = createFakeConnector(),
   mediaFiles: UseCaseDeps["mediaFiles"] = { kind: async () => "file" },
 ) {
   return runInstagramAction(
-    makeDeps(gateway, { mediaFiles }),
+    makeDeps(connector, { mediaFiles }),
     "publish_preview",
     params,
   );
 }
 
 describe("instagram media validation", () => {
-  it("rejects relative paths without calling the gateway", async () => {
-    const gateway = createFakeGateway();
-    const result = await previewWith({ media: ["foto.png"] }, gateway);
+  it("rejects relative paths without calling the connector", async () => {
+    const connector = createFakeConnector();
+    const result = await previewWith({ media: ["foto.png"] }, connector);
     expect(result.success).toBe(false);
     expect(result.text).toContain("no absoluta");
-    expect(gateway.publish).not.toHaveBeenCalled();
+    expect(connector.publish).not.toHaveBeenCalled();
   });
 
-  it("rejects missing paths without calling the gateway", async () => {
-    const gateway = createFakeGateway();
+  it("rejects missing paths without calling the connector", async () => {
+    const connector = createFakeConnector();
     const result = await previewWith(
       { media: ["/no/existe/foto.png"] },
-      gateway,
+      connector,
       { kind: async () => "missing" },
     );
     expect(result.success).toBe(false);
     expect(result.text).toContain("No existe el fichero");
-    expect(gateway.publish).not.toHaveBeenCalled();
+    expect(connector.publish).not.toHaveBeenCalled();
   });
 
   it("requires a single item for photo, reel and story", async () => {

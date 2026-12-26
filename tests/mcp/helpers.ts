@@ -4,12 +4,12 @@ import { join } from "node:path";
 import { vi } from "vitest";
 import type { UseCaseDeps } from "../../src/mcp/application/context.js";
 import { createPreviewRegistry } from "../../src/mcp/application/preview-registry.js";
-import type { IgGatewayPort } from "../../src/mcp/domain/ig-gateway-port.js";
+import type { InstagramConnectorPort } from "../../src/mcp/domain/instagram-connector-port.js";
 
 const dirs: string[] = [];
 
 export function tempMedia(name = "pieza.png"): string {
-  const dir = mkdtempSync(join(tmpdir(), "ig-mcp-media-"));
+  const dir = mkdtempSync(join(tmpdir(), "instagram-mcp-media-"));
   dirs.push(dir);
   const path = join(dir, name);
   writeFileSync(path, "fake-image");
@@ -22,7 +22,7 @@ export function cleanupTempMedia(): void {
   }
 }
 
-export function createFakeGateway() {
+export function createFakeConnector() {
   return {
     checkAccount: vi.fn(async () => ({
       id: "10000000000000001",
@@ -84,7 +84,7 @@ export function createFakeGateway() {
       type: "photo",
       status: "published",
       remoteId: "1797",
-      idempotencyKey: "ig-mcp-abc",
+      idempotencyKey: "instagram-mcp-abc",
       createdAt: "2026-11-09T15:00:00.000Z",
       caption: "Hola",
     })),
@@ -281,14 +281,14 @@ export function createFakeGateway() {
   };
 }
 
-export type FakeGateway = ReturnType<typeof createFakeGateway>;
+export type FakeConnector = ReturnType<typeof createFakeConnector>;
 
 export function makeDeps(
-  gateway: FakeGateway = createFakeGateway(),
+  connector: FakeConnector = createFakeConnector(),
   overrides: Partial<UseCaseDeps> = {},
 ): UseCaseDeps {
   return {
-    gateway: gateway as unknown as IgGatewayPort,
+    connector: connector as unknown as InstagramConnectorPort,
     previews: createPreviewRegistry(),
     mediaFiles: { kind: async () => "file" },
     defaultProject: "/proyecto",

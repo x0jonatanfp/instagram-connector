@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { runInstagramAction } from "../../src/mcp/application/execute-instagram-action.js";
 import {
   cleanupTempMedia,
-  createFakeGateway,
+  createFakeConnector,
   makeDeps,
   tempMedia,
 } from "./helpers.js";
@@ -11,25 +11,25 @@ afterAll(cleanupTempMedia);
 
 describe("instagram audio (read)", () => {
   it("lists the tracks with id, title, artist, duration and preview", async () => {
-    const gateway = createFakeGateway();
-    const result = await runInstagramAction(makeDeps(gateway), "audio", {});
+    const connector = createFakeConnector();
+    const result = await runInstagramAction(makeDeps(connector), "audio", {});
     expect(result.success).toBe(true);
     expect(result.text).toContain("403060247990261 · Example Song · Example Artist · 154 s");
     expect(result.text).toContain("https://www.instagram.com/reels/audio/403060247990261/");
     expect(result.text).toContain("audio_id");
-    expect(gateway.searchAudio).toHaveBeenCalledWith("/proyecto", "music", undefined, 25);
+    expect(connector.searchAudio).toHaveBeenCalledWith("/proyecto", "music", undefined, 25);
   });
 
   it("forwards audio_type, search_query and limit", async () => {
-    const gateway = createFakeGateway();
-    const result = await runInstagramAction(makeDeps(gateway), "audio", {
+    const connector = createFakeConnector();
+    const result = await runInstagramAction(makeDeps(connector), "audio", {
       audio_type: "original_sound",
       search_query: " lluvia ",
       limit: 3,
     });
     expect(result.success).toBe(true);
     expect(result.text).toContain("con «lluvia»");
-    expect(gateway.searchAudio).toHaveBeenCalledWith(
+    expect(connector.searchAudio).toHaveBeenCalledWith(
       "/proyecto",
       "original_sound",
       "lluvia",
@@ -37,20 +37,20 @@ describe("instagram audio (read)", () => {
     );
   });
 
-  it("rejects an unknown audio_type without calling the gateway", async () => {
-    const gateway = createFakeGateway();
-    const result = await runInstagramAction(makeDeps(gateway), "audio", {
+  it("rejects an unknown audio_type without calling the connector", async () => {
+    const connector = createFakeConnector();
+    const result = await runInstagramAction(makeDeps(connector), "audio", {
       audio_type: "podcast",
     });
     expect(result.success).toBe(false);
     expect(result.text).toContain("audio_type no válido");
-    expect(gateway.searchAudio).not.toHaveBeenCalled();
+    expect(connector.searchAudio).not.toHaveBeenCalled();
   });
 
   it("says so when Meta returns nothing", async () => {
-    const gateway = createFakeGateway();
-    gateway.searchAudio.mockResolvedValueOnce([]);
-    const result = await runInstagramAction(makeDeps(gateway), "audio", {
+    const connector = createFakeConnector();
+    connector.searchAudio.mockResolvedValueOnce([]);
+    const result = await runInstagramAction(makeDeps(connector), "audio", {
       search_query: "inexistente",
     });
     expect(result.success).toBe(true);
@@ -60,8 +60,8 @@ describe("instagram audio (read)", () => {
 
 describe("instagram audio on reels", () => {
   it("previews a reel with audio and sends id and volumes", async () => {
-    const gateway = createFakeGateway();
-    const result = await runInstagramAction(makeDeps(gateway), "publish_preview", {
+    const connector = createFakeConnector();
+    const result = await runInstagramAction(makeDeps(connector), "publish_preview", {
       media: [tempMedia("reel.mp4")],
       type: "reel",
       audio_id: "403060247990261",
@@ -69,7 +69,7 @@ describe("instagram audio on reels", () => {
       video_volume: 40,
     });
     expect(result.success).toBe(true);
-    const [input] = gateway.publish.mock.calls[0] as unknown as [
+    const [input] = connector.publish.mock.calls[0] as unknown as [
       { dryRun: boolean; audioId?: string; audioVolume?: number; videoVolume?: number },
     ];
     expect(input.dryRun).toBe(true);
@@ -79,8 +79,8 @@ describe("instagram audio on reels", () => {
   });
 
   it("a changed audio id invalidates the preview", async () => {
-    const gateway = createFakeGateway();
-    const deps = makeDeps(gateway);
+    const connector = createFakeConnector();
+    const deps = makeDeps(connector);
     const path = tempMedia("reel.mp4");
     const preview = await runInstagramAction(deps, "publish_preview", {
       media: [path],
@@ -97,24 +97,24 @@ describe("instagram audio on reels", () => {
     });
     expect(result.success).toBe(false);
     expect(result.text).toContain("no coincide con la vista previa");
-    expect(gateway.publish).toHaveBeenCalledTimes(1);
+    expect(connector.publish).toHaveBeenCalledTimes(1);
   });
 
   it("audio_id is reels-only", async () => {
-    const gateway = createFakeGateway();
-    const result = await runInstagramAction(makeDeps(gateway), "publish_preview", {
+    const connector = createFakeConnector();
+    const result = await runInstagramAction(makeDeps(connector), "publish_preview", {
       media: [tempMedia()],
       type: "photo",
       audio_id: "403060247990261",
     });
     expect(result.success).toBe(false);
     expect(result.text).toContain("solo vale para reels");
-    expect(gateway.publish).not.toHaveBeenCalled();
+    expect(connector.publish).not.toHaveBeenCalled();
   });
 
   it("volume limits need audio_id and stay within 1-100", async () => {
-    const gateway = createFakeGateway();
-    const withoutId = await runInstagramAction(makeDeps(gateway), "publish_preview", {
+    const connector = createFakeConnector();
+    const withoutId = await runInstagramAction(makeDeps(connector), "publish_preview", {
       media: [tempMedia("reel.mp4")],
       type: "reel",
       audio_volume: 50,
@@ -123,7 +123,7 @@ describe("instagram audio on reels", () => {
     expect(withoutId.text).toContain("exigen audio_id");
 
     for (const volume of [0, 101, 12.5]) {
-      const result = await runInstagramAction(makeDeps(gateway), "publish_preview", {
+      const result = await runInstagramAction(makeDeps(connector), "publish_preview", {
         media: [tempMedia("reel.mp4")],
         type: "reel",
         audio_id: "403060247990261",
@@ -132,6 +132,6 @@ describe("instagram audio on reels", () => {
       expect(result.success, `volumen ${volume}`).toBe(false);
       expect(result.text).toContain("entero entre 1 y 100");
     }
-    expect(gateway.publish).not.toHaveBeenCalled();
+    expect(connector.publish).not.toHaveBeenCalled();
   });
 });

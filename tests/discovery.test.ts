@@ -111,7 +111,7 @@ describe('GET /v1/discovery/:username', () => {
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('server address missing');
     try {
-      const response = await fetch(`http://127.0.0.1:${address.port}/v1/discovery/example_brand?project=/tmp&limit=3`, { headers: { 'x-ig-gateway-token': 'gateway-secret' } });
+      const response = await fetch(`http://127.0.0.1:${address.port}/v1/discovery/example_brand?project=/tmp&limit=3`, { headers: { 'x-instagram-connector-token': 'gateway-secret' } });
       expect(response.status).toBe(200);
       expect(await response.json()).toMatchObject({ username: 'example_brand', followersCount: 10, media: [{ id: '1' }] });
       expect(gateway.lastDiscovery).toEqual({ username: 'example_brand', limit: 3 });

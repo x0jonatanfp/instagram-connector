@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../domain/ig-gateway-port.js";
+import type { ToolOutcome } from "../domain/instagram-connector-port.js";
 import { previewIdFrom } from "../domain/preview.js";
 import type { UseCaseDeps } from "./context.js";
 import { resolveDraft } from "./draft.js";
@@ -10,13 +10,13 @@ export async function publishPreview(
 ): Promise<ToolOutcome> {
   const resolved = await resolveDraft(deps, params);
   if (!resolved.ok) return resolved.outcome;
-  const publication = await deps.gateway.publish({
+  const publication = await deps.connector.publish({
     project: resolved.project,
     ...resolved.draft,
     dryRun: true,
   });
   if (!publication.id) {
-    return fail("El gateway no devolvió id para la vista previa.");
+    return fail("El conector no devolvió id para la vista previa.");
   }
   const previewId = previewIdFrom(resolved.hash);
   deps.previews.remember({
@@ -26,7 +26,7 @@ export async function publishPreview(
     summary: `${resolved.draft.type}, ${resolved.draft.media.length} pieza(s), ${resolved.draft.caption.length} caracteres`,
   });
   const lines = [
-    `Vista previa ${previewId} creada (prueba del gateway: ${publication.id}, estado ${publication.status ?? "created"}).`,
+    `Vista previa ${previewId} creada (prueba del conector: ${publication.id}, estado ${publication.status ?? "created"}).`,
     `Tipo ${resolved.draft.type} · ${resolved.draft.media.length} pieza${resolved.draft.media.length === 1 ? "" : "s"} · caption ${resolved.draft.caption.length} caracteres.`,
   ];
   if (resolved.draft.caption) {

@@ -4,7 +4,7 @@ import {
   VALID_ACTIONS,
   actionParamList,
 } from "../../src/mcp/domain/actions.js";
-import { IG_SERVER_INSTRUCTIONS } from "../../src/mcp/domain/server-instructions.js";
+import { INSTAGRAM_SERVER_INSTRUCTIONS } from "../../src/mcp/domain/server-instructions.js";
 import { INSTAGRAM_TOOL_DEFINITION } from "../../src/mcp/domain/tool-definition.js";
 
 const schema = INSTAGRAM_TOOL_DEFINITION.parameters;
@@ -46,7 +46,7 @@ describe("instagram tool coherence", () => {
 
   it("instructions name every action", () => {
     for (const action of VALID_ACTIONS) {
-      expect(IG_SERVER_INSTRUCTIONS).toContain(action);
+      expect(INSTAGRAM_SERVER_INSTRUCTIONS).toContain(action);
     }
   });
 

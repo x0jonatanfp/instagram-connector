@@ -4,7 +4,7 @@ import type { Publication } from '../../domain/Publication.js';
 import type { PublicationLogPort } from '../../domain/ports.js';
 
 export class JsonlPublicationLog implements PublicationLogPort {
-  constructor(private readonly path = process.env.IG_PUBLICATION_LOG ?? './data/logs/publications.jsonl') {}
+  constructor(private readonly path = process.env.INSTAGRAM_PUBLICATION_LOG ?? './data/logs/publications.jsonl') {}
   async find(id: string): Promise<Publication | undefined> {
     const entries = await this.read();
     return entries.filter((entry) => entry.kind === 'publication').map((entry) => entry.data as Publication).find((publication) => publication.id === id);

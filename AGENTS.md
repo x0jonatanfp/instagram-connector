@@ -50,7 +50,7 @@ Publishing flow: the use case validates the media and the caption → the quota 
 
 - TypeScript ESM (`"type": "module"`) with Express 5, winston and the MCP SDK. Code in English, class names in PascalCase, files in PascalCase in `application/` and `infrastructure/`.
 - Meta's API rules live in `domain/` and in `mcp/domain/media-rules.ts`. Before changing them, check Meta's current documentation with the docs tool you have available.
-- **Version:** every commit is a version and carries its own number in `package.json`. The message ends with `Version: minor` (something new, or a piece removed: second number) or `Version: patch` (anything else: third number). The first number only changes by hand. `.versioning.json` declares the package and the maintainer's tool writes the number before each commit: never edit it by hand.
+- **Version:** every commit is a version and carries its own number in `package.json`. Something new, or a piece removed, raises the second number; anything else raises the third. The commit message does not mention the version. The first number only changes on request. `.versioning.json` declares the package and the maintainer's tool writes the number before each commit: never edit it by hand.
 - Environment configuration (`.env`, not versioned, based on `.env.example`). Meta tokens never go into the repo or into logs.
 
 ## Decisions and pitfalls

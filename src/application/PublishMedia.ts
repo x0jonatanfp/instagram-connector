@@ -107,12 +107,13 @@ export class PublishMedia {
     }
     const account = await this.resolver.resolve(input.projectPath, input.envFile);
     const type = input.type ?? 'photo';
+    const dryRun = this.gateway.isDryRun?.(input.dryRun) ?? Boolean(input.dryRun);
     this.logger.info('publish start', {
       correlationId: run.correlationId,
       account: account.username,
       type,
       pieces: input.media.length,
-      dryRun: input.dryRun === true,
+      dryRun,
       ...(input.audioId === undefined ? {} : { audioId: input.audioId }),
       ...(input.audioId === undefined || input.audioVolume === undefined ? {} : { audioVolume: input.audioVolume }),
       ...(input.audioId === undefined || input.videoVolume === undefined ? {} : { videoVolume: input.videoVolume }),
@@ -138,7 +139,7 @@ export class PublishMedia {
         if (delayMs > 0) await this.sleep(delayMs);
         try {
           run.phase = 'publish';
-          const publication = await this.gateway.publish({ account, type, media: staged, caption, altText: input.altText, userTags: input.userTags, collaborators: input.collaborators, locationId: input.locationId, shareToFeed: input.shareToFeed, coverUrl: input.coverUrl, thumbOffset: input.thumbOffset, audioName: input.audioName, audioId: input.audioId, audioVolume: input.audioVolume, videoVolume: input.videoVolume, dryRun: input.dryRun, correlationId: run.correlationId });
+          const publication = await this.gateway.publish({ account, type, media: staged, caption, altText: input.altText, userTags: input.userTags, collaborators: input.collaborators, locationId: input.locationId, shareToFeed: input.shareToFeed, coverUrl: input.coverUrl, thumbOffset: input.thumbOffset, audioName: input.audioName, audioId: input.audioId, audioVolume: input.audioVolume, videoVolume: input.videoVolume, dryRun, correlationId: run.correlationId });
           run.phase = 'record';
           const result = input.idempotencyKey ? { ...publication, idempotencyKey: input.idempotencyKey } : publication;
           await this.log.append(result);

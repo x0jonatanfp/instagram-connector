@@ -43,6 +43,7 @@ Publishing flow: the use case validates the media and the caption → the quota 
 
 - Tests in `*.test.ts` (26 files), with Vitest. The use cases are tested with `memory.ts` and doubles of the ports.
 - To exercise publishing **without** calling `media_publish`, use dry-run mode: `INSTAGRAM_DRY_RUN` (see the README, development section). Never test real publications in the tests.
+- CLI and HTTP rehearsals skip Graph container creation, record a `dry-run-` publication in status `created`, and log `dryRun: true` at publication start.
 - Before accepting a change: `pnpm test && pnpm typecheck && pnpm build`.
 - Every new action, validation or fixed bug comes with its test in the same change.
 

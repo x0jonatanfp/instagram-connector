@@ -253,7 +253,7 @@ Any stdio MCP client can launch it (the bundle is `dist/mcp/instagram-mcp.mjs`):
 | `INSTAGRAM_CALLS_LOG` | Shared call counter; empty keeps the count in-process only. |
 | `INSTAGRAM_QUOTA_TTL_MS` | Quota cache. Default `300000` (5 min). |
 | `INSTAGRAM_MAX_CALLS_PER_MINUTE` | Soft brake on calls to Meta. Default `30`. |
-| `INSTAGRAM_DRY_RUN` | `1` runs the whole flow without calling `media_publish`. |
+| `INSTAGRAM_DRY_RUN` | `1` rehearses CLI and HTTP publications without creating Graph containers or calling `media_publish`. |
 | `INSTAGRAM_CONNECTOR_ENV` | CLI only: env file to load instead of `<install>/.env`. |
 | `LOG_FILE` | Application log file. Default `/var/log/instagram-connector.log`. |
 | `LOG_LEVEL` | Log level. Default `info`. |
@@ -394,7 +394,7 @@ pnpm build
 To exercise publishing without calling `media_publish`:
 
 ```bash
-INSTAGRAM_DRY_RUN=1 pnpm exec instagram-connector publish --project /path/to/project --media image.jpg --caption "Test" --dry-run --json
+INSTAGRAM_DRY_RUN=1 pnpm exec instagram-connector publish --project /path/to/project --media image.jpg --caption "Test" --json
 ```
 
 Reading another account:

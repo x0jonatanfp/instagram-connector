@@ -139,6 +139,10 @@ export class GraphClient implements InstagramGatewayPort {
     });
   }
 
+  isDryRun(requested?: boolean): boolean {
+    return Boolean(requested) || this.dryRun;
+  }
+
   async publish(request: PublishRequest): Promise<Publication> {
     const correlationId = request.correlationId ?? `publish-${randomUUID()}`;
     if (request.type === 'story' && request.collaborators?.length) {
@@ -149,7 +153,7 @@ export class GraphClient implements InstagramGatewayPort {
     }
     if (request.audioId !== undefined && request.type !== 'reel') throw invalidRequestError('audio_id is supported only for reels');
     if (request.audioId === undefined && (request.audioVolume !== undefined || request.videoVolume !== undefined)) throw invalidRequestError('audio_volume and video_volume require audio_id');
-    if (request.dryRun || this.dryRun) {
+    if (this.isDryRun(request.dryRun)) {
       appLogger.info('publish dry run', { correlationId, type: request.type, pieces: request.media.length });
       return {
         id: `dry-run-${Date.now()}`,

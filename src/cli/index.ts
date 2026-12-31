@@ -18,7 +18,7 @@ const json = args.includes('--json');
 const get = (name: string): string | undefined => { const index = args.indexOf(name); return index >= 0 ? args[index + 1] : undefined; };
 const has = (name: string): boolean => args.includes(name);
 const required = (name: string): string => { const value = get(name); if (!value) throw new PublicationError(`${name} is required`, { code: 'INVALID_REQUEST', retryable: false, status: 2 }); return value; };
-const dependencies = () => ({ gateway: new GraphClient({ dryRun: has('--dry-run') }), staging: new DiskMediaStaging(), resolver: new EnvAccountResolver(), log: new JsonlPublicationLog() });
+const dependencies = () => ({ gateway: new GraphClient(), staging: new DiskMediaStaging(), resolver: new EnvAccountResolver(), log: new JsonlPublicationLog() });
 const list = (name: string): string[] => args.flatMap((arg, index) => arg === name && args[index + 1] ? [args[index + 1] as string] : []);
 
 async function main(): Promise<unknown> {

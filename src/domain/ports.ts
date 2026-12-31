@@ -105,6 +105,7 @@ export interface DiscoveredAccount {
 export interface InstagramGatewayPort {
   checkAccount(account: Account): Promise<Account>;
   getQuota(account: Account): Promise<Quota>;
+  isDryRun?(requested?: boolean): boolean;
   publish(request: PublishRequest): Promise<Publication>;
   moderateComment(account: Account, mediaId: string, action: 'list' | 'reply' | 'hide' | 'unhide' | 'delete' | 'open' | 'close', value?: string): Promise<Comment | Comment[]>;
   deleteMedia(account: Account, mediaId: string): Promise<DeletedMedia>;

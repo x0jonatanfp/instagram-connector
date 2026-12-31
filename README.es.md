@@ -259,7 +259,7 @@ Cualquier cliente MCP stdio puede lanzarlo (el build sale en
 | `INSTAGRAM_CALLS_LOG` | Contador compartido de llamadas; vacío lo deja solo en el proceso. |
 | `INSTAGRAM_QUOTA_TTL_MS` | Caché de la cuota. Por defecto `300000` (5 min). |
 | `INSTAGRAM_MAX_CALLS_PER_MINUTE` | Freno suave de llamadas a Meta. Por defecto `30`. |
-| `INSTAGRAM_DRY_RUN` | `1` recorre el flujo sin llamar a `media_publish`. |
+| `INSTAGRAM_DRY_RUN` | `1` ensaya las publicaciones de la CLI y HTTP sin crear contenedores en Graph ni llamar a `media_publish`. |
 | `INSTAGRAM_CONNECTOR_ENV` | Solo CLI: fichero de entorno que cargar en vez de `<install>/.env`. |
 | `LOG_FILE` | Fichero de log de la aplicación. Por defecto `/var/log/instagram-connector.log`. |
 | `LOG_LEVEL` | Nivel de log. Por defecto `info`. |
@@ -399,7 +399,7 @@ pnpm build
 Para probar la publicación sin llamar a `media_publish`:
 
 ```bash
-INSTAGRAM_DRY_RUN=1 pnpm exec instagram-connector publish --project /ruta/proyecto --media imagen.jpg --caption "Prueba" --dry-run --json
+INSTAGRAM_DRY_RUN=1 pnpm exec instagram-connector publish --project /ruta/proyecto --media imagen.jpg --caption "Prueba" --json
 ```
 
 Leer otra cuenta:
